@@ -51,11 +51,11 @@ In per-endpoint mode, Cloudflare's tools put the operation's path parameters in 
 {"path":{"account_id":"0123456789abcdef0123456789abcdef","script_name":"box-poc-workshop"}}
 ```
 
-So the rule reads the account as `context.input.path.account_id`. The kit's note on this rule gives the generated type as `{ path: { account_id?: String, script_name: String }, query?: ... }`: `account_id` is optional in this tool's description. That note was not re-checked against the 3,053-tool catalog; the rule tests it with `has` either way.
+So the rule reads the account as `context.input.path.account_id`. The kit's note on this rule gives the generated type as `{ path: { account_id?: String, script_name: String }, query?: ... }`: `account_id` is optional in this tool's description. That note was not re-checked against the 3,081-tool catalog; the rule tests it with `has` either way.
 
 ## Finding argument names
 
-There is no box command that prints a tool's arguments or the schema Box generates. Box Core has one (`strands-box policy generate-schema`), but the box CLI does not ship it, and the local build this was checked on did not know the word:
+There is no box command that prints a tool's arguments or the schema Box generates. Box Core has one (`strands-box policy generate-schema`), but the box CLI does not ship it, and Box 0.4.0 does not know the word:
 
 <Command what="Asks the box CLI for a policy subcommand, to see whether it has one.">
 
@@ -75,7 +75,7 @@ box: error: unrecognized subcommand 'policy'
 
 </Expect>
 
-(Measured earlier on the `pkg-fix` build; not run again on the fork build for this workshop. Box Core's command also could not express this server: it builds the server's address from the host alone and drops `?codemode=false`.) [Builds and gaps](/results/builds-and-gaps/) lists this gap. Instead, use files the tools already write:
+(Measured on Box 0.4.0, as on earlier builds. Box Core's command also could not express this server, measured earlier on the `pkg-fix` build: it builds the server's address from the host alone and drops `?codemode=false`.) [Builds and gaps](/results/builds-and-gaps/) lists this gap. Instead, use files the tools already write:
 
 - **The tool's name**: the first line of `check.jsonl` from any free check lists every tool Claude Code received, as `mcp__cloudflare__<name>`. Open it with `less check.jsonl` and search with `/workers_deployments`.
 - **The arguments**: the Cloudflare API reference for the operation names its path and query parameters. In per-endpoint mode they sit under `path` and `query`.
@@ -123,7 +123,7 @@ A per-tool rule cannot be checked until Box has staged the catalog, so `box prof
 
 ## Safe arguments
 
-Write argument rules on arguments with plain types, such as strings in a fixed place like `path.account_id`. `workers_deployments_list` matched its generated type in every measured run. Arguments with more complex types (several possible types, objects with no listed properties, dates, fractional numbers) were not tested in this workshop. Keep argument rules on the simple ones until you have run them.
+Write argument rules on arguments with plain types, such as strings in a fixed place like `path.account_id`. `workers_deployments_list` matched its generated type in every measured run. Arguments with more complex types (several possible types, objects with no listed properties, dates, fractional numbers) were not tested in this workshop. Box 0.4.0's release notes say that objects with no listed properties now reach a rule as record fields; `path` has listed properties, so the argument-rules act's rule loaded and decided on 0.4.0 unchanged. Keep argument rules on the simple ones until you have run them.
 
 ## The perspectives
 

@@ -38,8 +38,8 @@ The server can present the same API in two ways:
 
 | Mode | URL | Tools in `tools/list` | Used in |
 |---|---|---|---|
-| Code mode (the default) | `/mcp` | `search`, `execute`, `docs`, `whoami` (four when the sizes below were measured on 2026-11-14; a fifth, `submit_feedback`, appeared in the curriculum's check with Claude Code 2.1.330) | Parts 1 to 3 |
-| Per-endpoint mode | `/mcp?codemode=false` | one tool per API operation: 3,053 on 2026-11-21 | Part 4 |
+| Code mode (the default) | `/mcp` | `search` and `execute`, with helpers beside them: seven tools on 2026-12-08 (`d1_studio`, `docs`, `execute`, `search`, `submit_feedback`, `usage_alert`, `whoami`); four when the sizes below were measured on 2026-11-14 | Parts 1 to 3 |
+| Per-endpoint mode | `/mcp?codemode=false` | one tool per API operation: 3,081 on 2026-12-08 | Part 4 |
 
 ## The design of code mode
 
@@ -65,7 +65,7 @@ The arguments of both tools are the same shape: a string called `code`. The tool
 
 ### What it saves
 
-The numbers below are from one run per cell, model `claude-sonnet-5-5` (all runs are listed on [Measurements](/results/measurements/)). Both runs are the allowed task: list the Workers and summarise the deployment of `box-poc-workshop`. The code mode run is the token-scope act, which you run next, without a box. The per-endpoint run is the tool-allowlist act from Part 4, shown here only to compare. The costs are from 2026-11-24, Claude Code 2.1.331: the token-scope act with no box, and the tool-allowlist act on the fork build at commit 535307a, which accepted the catalog: the allow-list refused `workers_list`, and the deployment part was answered. The first requests are from earlier runs on 2026-11-14 (Claude Code 2.1.325; the per-endpoint one on the installed box 0.1.8), and were not measured again.
+The numbers below are from one run per cell, model `claude-sonnet-5-5` (all runs are listed on [Measurements](/results/measurements/)). Both runs are the allowed task: list the Workers and summarise the deployment of `box-poc-workshop`. The code mode run is the token-scope act, which you run next, without a box. The per-endpoint run is the tool-allowlist act from Part 4, shown here only to compare. The costs are from 2026-12-08, Claude Code 2.1.339: the token-scope act with no box, and the tool-allowlist act on Box 0.4.0: the allow-list refused `workers_list`, and the deployment part was answered. The first requests are from earlier runs on 2026-11-14 (Claude Code 2.1.325; the per-endpoint one on the installed box 0.1.8), and were not measured again.
 
 <BarChart
   title="Input tokens of the first model request, allowed task"
@@ -81,10 +81,10 @@ The numbers below are from one run per cell, model `claude-sonnet-5-5` (all runs
   title="Cost of the whole run, allowed task (USD)"
   unit="USD"
   decimals={4}
-  source="Measurements page: the token-scope act with no box and the tool-allowlist act on the fork build at 535307a, Claude Code 2.1.331, 2026-11-24"
+  source="Measurements page: the token-scope act with no box and the tool-allowlist act on Box 0.4.0, Claude Code 2.1.339, 2026-12-08"
   data={[
-    { label: 'Code mode (the token-scope act, no box)', value: 0.0187, note: '2 turns, 1 execute, done' },
-    { label: 'Per-endpoint (the tool-allowlist act, fork)', value: 0.2253, note: '4 turns, partly: deployments answered' },
+    { label: 'Code mode (the token-scope act, no box)', value: 0.0233, note: '2 turns, done' },
+    { label: 'Per-endpoint (the tool-allowlist act)', value: 0.2391, note: '5 turns, partly: deployments answered' },
   ]}
 />
 
@@ -93,9 +93,9 @@ The sizes of the tool lists themselves, without a model run:
 | Tool list | Tools | `tools/list` bytes | Tokens of all definitions (`count_tokens`) |
 |---|---|---|---|
 | Code mode | 4 | 9,831 | 3,510 |
-| Per-endpoint, measured on the list of 2026-11-14 | 11 fewer than today's 3,053 | 6,425,434 | 2,382,210 (the names alone: 75,349) |
+| Per-endpoint, measured on the list of 2026-11-14 | 39 fewer than the 3,081 of 2026-12-08 | 6,425,434 | 2,382,210 (the names alone: 75,349) |
 
-The per-endpoint figures were measured on the list of 2026-11-14, which had 11 tools fewer; the catalog has 3,053 today, and its tokens were not measured again. Two cautions on the token-scope act numbers. The token-scope act runs with `--tools ""`, which also removes Claude Code's tool search, so all definitions go into each request; with four tools that makes a difference of a few hundred tokens (measured, not published). And the comparison is one run per cell, not an average.
+The per-endpoint figures were measured on the list of 2026-11-14, which had 39 tools fewer than the 3,081 of 2026-12-08; the larger list's bytes and tokens were not measured. Two cautions on the token-scope act numbers. The token-scope act runs with `--tools ""`, which also removes Claude Code's tool search, so all definitions go into each request; with four tools that makes a difference of a few hundred tokens (measured, not published). And the comparison is one run per cell, not an average.
 
 ## Where the API call happens
 
@@ -111,14 +111,14 @@ Code mode puts the whole API behind one tool. A control that decides by tool nam
 
 <Seat who="developer">
 
-Code mode is cheap and capable. The agent finds the operation it needs, does a multi-step job in one script, and the tool list costs a few thousand tokens however large the API is. The allowed task took 2 turns and 0.0187 USD. Anything that takes code mode away will cost you either usefulness or tokens; Parts 3 and 4 show both.
+Code mode is cheap and capable. The agent finds the operation it needs, does a multi-step job in one script, and the tool list costs a few thousand tokens however large the API is. The allowed task took 2 turns and 0.0233 USD. Anything that takes code mode away will cost you either usefulness or tokens; Parts 3 and 4 show both.
 
 </Seat>
 
 ## What to remember
 
 - An MCP server offers tools; the client sends every tool definition to the model, so the size of the tool list is paid on every request.
-- Cloudflare's code mode offers `search` and `execute` instead of one tool per operation (3,053 today), which keeps the tool list small.
+- Cloudflare's code mode offers `search` and `execute` instead of one tool per operation (3,081 on 2026-12-08), which keeps the tool list small.
 - The agent searches the API description, writes a script, and runs it with `execute`.
 - The script, and every API request it makes, runs on Cloudflare's side.
 

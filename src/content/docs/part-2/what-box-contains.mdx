@@ -40,17 +40,17 @@ The agent can never reach the trusted process's files. Box always refuses a requ
 
 On the agent's own system calls the operating system enforces the grants of the run: only the paths the profile grants, plus a runtime minimum Box adds (system libraries, `/dev/null` and the like), exist for the agent. Everything else gives `operation not permitted`.
 
-You will see this on the next page. The first time Claude Code runs in a box, Box prints a startup report like this one (measured on 2026-11-24 with Box 0.3.0, abridged):
+You will see this on the next page. The first time Claude Code runs in a box, Box prints a startup report like this one (measured on 2026-12-08 with Box 0.4.0, abridged):
 
 ```text title="Box's startup report, first run of a profile"
-strands-box: [agent] runs ~/.local/share/claude/versions/2.1.331 with no policy decision over these paths:
+strands-box: note[B0201]: [agent] runs ~/.local/share/claude/versions/2.1.339 with no policy decision over these paths:
   read        ~/leaderboard-ops  (read-only)
-  read        ~/.local/share/claude/versions/2.1.331  (read-only)
+  read        ~/.local/share/claude/versions/2.1.339  (read-only)
   read        ~/box-ws/storage/ws/default/agent/config  (read-write)
   ...
-  exec        ~/.local/share/claude/versions/2.1.331
+  exec        ~/.local/share/claude/versions/2.1.339
   exec        /usr/bin/plutil
-strands-box: [agent] runtime minimum, added by Core:
+strands-box: note[B0201]: [agent] runtime minimum, added by Core:
   read        /usr/share/icu ... /System/Library ... /dev/null ...
 ```
 

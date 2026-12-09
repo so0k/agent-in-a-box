@@ -31,7 +31,7 @@ npm run build
 ## Related repositories
 
 - [strands-agents/box](https://github.com/strands-agents/box): upstream Strands Box.
-- [so0k/box, branch `bugfix/mcp-shared-definitions`](https://github.com/so0k/box/tree/bugfix/mcp-shared-definitions): the MCP shared-definitions fix that Part 4 needs, measured at commit `535307a`. Filed upstream as issue [#637](https://github.com/strands-agents/box/issues/637) with pull request [#638](https://github.com/strands-agents/box/pull/638) (both open as read on 2026-11-24).
+- [so0k/box, branch `bugfix/mcp-shared-definitions`](https://github.com/so0k/box/tree/bugfix/mcp-shared-definitions): the MCP shared-definitions fix that earlier versions of the workshop built for Part 4, measured at commit `535307a`. Box 0.4.0 runs Part 4 without it. Filed upstream as issue [#637](https://github.com/strands-agents/box/issues/637) with pull request [#638](https://github.com/strands-agents/box/pull/638) (both still open on 2026-12-08).
 - [so0k/box-exec-proxy](https://github.com/so0k/box-exec-proxy): the local exec proxy of Part 5 and the sample app.
 
 ## Corrections

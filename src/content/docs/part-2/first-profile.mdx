@@ -143,8 +143,11 @@ box profile create ws --with claude,anthropic --policy locked
 Without `--policy`, Box stops and writes nothing (measured with the profile name `probe1`):
 
 ```text
-box: error: box profile create probe1 needs an answer to "Which policy should the agent start with?"
+box: error: box profile create probe1 needs an answer to "Which policy should
+            the agent start with?"
 ```
+
+The `--policy` choices and the command's usage follow.
 
 With it, Box prints:
 
@@ -155,7 +158,7 @@ box: Profile ws
 
 Programs
   ✓ Claude Code         @box/claude
-                        ~/.local/share/claude/versions/2.1.331
+                        ~/.local/share/claude/versions/2.1.339
   ✓ git                 @box/git
                         /Library/Developer/CommandLineTools/usr/bin/git
   ! cargo (@box/cargo)  skipped: cargo is not on PATH
@@ -273,7 +276,7 @@ box: Profile ws
 
 Options
   agent.skip-permissions   "false"  (default)
-  claude.path              "~/.local/share/claude/versions/2.1.331"  (search)
+  claude.path              "~/.local/share/claude/versions/2.1.339"  (search)
   claude.import-env        "true"  (default)
   claude.host              "anthropic"  (your profile)
   terminal.colorterm       "truecolor"  (env:COLORTERM)
@@ -338,7 +341,7 @@ claude.import-hooks = "false"
 
 <Fragment slot="alternative">
 
-Leaving the tool packs out at creation is not possible: `--tools ""` is refused with `box: error: unknown tool ""; known tools: bunx, cargo, gh, git, go, node, npm, npx, pnpm, pnpx, rg, uv, uvx, yarn`. So we cut the line by hand.
+Leaving the tool packs out at creation is not possible: `--tools ""` is refused with `box: error: unknown tool ""; known tools: bunx, cargo, gh, git, go, node, npm, npx, pnpm, pnpx, rg, stash, uv, uvx, yarn`. So we cut the line by hand.
 
 </Fragment>
 
@@ -359,7 +362,7 @@ box: Profile ws
 
 Options
   agent.skip-permissions   "false"  (default)
-  claude.path              "~/.local/share/claude/versions/2.1.331"  (search)
+  claude.path              "~/.local/share/claude/versions/2.1.339"  (search)
   claude.import-env        "true"  (default)
   claude.host              "anthropic"  (your profile)
   terminal.colorterm       "truecolor"  (env:COLORTERM)
@@ -416,44 +419,38 @@ Invalid API key · Fix external API key
 
 </Expect>
 
-<Aside type="note" title="Not run for this workshop">
-
-This command was not run for this workshop with this profile. The later free checks of the token-scope and opaque-execute acts printed `Invalid API key · Fix external API key`.
-
-</Aside>
-
-Anthropic refused the invalid key, so Claude Code started in the box and reached the model: the route came with `@box/anthropic`. Before the answer, Box prints its start-up report. This one is from the opaque-execute act's free check, which runs the same packs with two more profile lines (abridged):
+Anthropic refused the invalid key, so Claude Code started in the box and reached the model: the route came with `@box/anthropic`. Before the answer, Box prints its start-up report (abridged):
 
 ```text title="Box's start-up report"
 box: the agent can read but not change this project (`[project] access = "read"` in ~/box-ws/profiles/ws/profile.toml)
-box: running profile ws with box ID b-a596a2b62ccfe7c0 (records: ~/box-ws/r/b-a596a2b62ccfe7c0/records.jsonl)
-box: to reuse this box run: box run ws --box-id b-a596a2b62ccfe7c0
-box: policy history: box runs history b-a596a2b62ccfe7c0
-strands-box: box b-a596a2b62ccfe7c0 created · config ~/box-ws/r/b-a596a2b62ccfe7c0/box.toml
-strands-box: starting workload
-strands-box: the egress gateway also trusts 193 root certificates from this host's trust store for upstream servers (0 ignored)
-strands-box: [agent] runs ~/.local/share/claude/versions/2.1.331 with no policy decision over these paths:
+box: running profile ws with box ID b-c12508f1d6116f19 (records: ~/box-ws/r/b-c12508f1d6116f19/records.jsonl)
+box: to reuse this box run: box run ws --box-id b-c12508f1d6116f19
+box: policy history: BOX_HOME=~/box-ws box runs history b-c12508f1d6116f19
+strands-box: note[B0301]: box b-c12508f1d6116f19 created · config ~/box-ws/r/b-c12508f1d6116f19/box.toml
+strands-box: note[B0302]: starting workload
+strands-box: note[B0204]: the egress gateway also trusts 193 root certificates from this host's trust store for upstream servers (0 ignored)
+strands-box: note[B0201]: [agent] runs ~/.local/share/claude/versions/2.1.339 with no policy decision over these paths:
   read        ~/leaderboard-ops  (read-only)
-  read        ~/.local/share/claude/versions/2.1.331  (read-only)
+  read        ~/.local/share/claude/versions/2.1.339  (read-only)
   read        ~/box-ws/storage/ws/default/agent/config  (read-write)
   read        ~/box-ws/storage/ws/default/agent/tmp  (read-write)
   write       ~/box-ws/storage/ws/default/agent/config  (read-write)
   write       ~/box-ws/storage/ws/default/agent/tmp  (read-write)
-  read_file   ~/box-0.3.0/resources/packs/claude/box.md  (read-only)
-  exec        ~/.local/share/claude/versions/2.1.331
+  read_file   ~/box-0.4.0/resources/packs/claude/box.md  (read-only)
+  exec        ~/.local/share/claude/versions/2.1.339
   exec        /usr/bin/plutil
-strands-box: [agent] runtime minimum, added by Core:
+strands-box: note[B0201]: [agent] runtime minimum, added by Core:
   read        /usr/share/icu ... /System/Library ... /dev/null ...
   write       /dev/null
   metadata    /tmp ...
-strands-box: [agent] file attributes: may set file times, set-user-ID and set-group-ID bits, the group, the owner, and access control lists on files in its writable grants
-strands-box: [agent] HOME=~ PATH=~/box-ws/r/b-a596a2b62ccfe7c0/box/bin:/usr/bin:/bin
+strands-box: note[B0201]: [agent] file attributes: may set file times, set-user-ID and set-group-ID bits, the group, the owner, and access control lists on files in its writable grants
+strands-box: note[B0201]: [agent] HOME=~ PATH=~/box-ws/r/b-c12508f1d6116f19/box/bin:/usr/bin:/bin
 ```
 
 Your box ID will differ: every run gets a new one.
 
-- **Lines starting `box:`:** the box CLI. It found the profile, made a run with a new box ID, and says where the records are and how to read the run's decisions later.
-- **Lines starting `strands-box:`:** Box Core, the engine the CLI starts. Its report lists what the agent's process can reach **without** a policy decision.
+- **Lines starting `box:`:** the box CLI. It found the profile, made a run with a new box ID, and says where the records are and how to read the run's decisions later. Because `BOX_HOME` is set, the history line names it in front of the command.
+- **Lines starting `strands-box:`:** Box Core, the engine the CLI starts. Each line carries a severity and a code, here all `note`, which `box explain` looks up as on [Set-up](/start/setup/#the-set-up). The report lists what the agent's process can reach **without** a policy decision.
 - **The pack's grants:** read the project, read and exec the Claude Code binary, read and write the two storage folders, read `box.md` (the pack's system prompt), and exec `/usr/bin/plutil`.
 - **The last line:** the agent's `HOME` is your home, but nothing in it is granted beyond these paths. Its `PATH` holds only Box's own `box/bin` and the system folders.
 

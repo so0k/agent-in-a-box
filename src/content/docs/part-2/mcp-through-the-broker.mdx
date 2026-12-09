@@ -179,10 +179,6 @@ box runs history <the BOX ID box run printed>
 
 <Iteration n={1} title="Claude Code knows the server, Box does not">
 
-<Aside type="note" title="Not run for this workshop">
-Measured earlier with the hand-written profile, on an earlier local build; not run again for this workshop.
-</Aside>
-
 **The run.** The check, with the profile from the last page.
 
 **What we see.** In the init line, and in the history:
@@ -204,10 +200,6 @@ Claude Code tried to connect and received 0 tools from the server. The gateway r
 </Iteration>
 
 <Iteration n={2} title="Declare the server, without its credential">
-
-<Aside type="note" title="Not run for this workshop">
-Measured earlier with the hand-written profile, on an earlier local build; not run again for this workshop.
-</Aside>
 
 **What we add.** An `[mcp.cloudflare]` table.
 
@@ -308,7 +300,7 @@ secret.ref = "env://CLOUDFLARE_MCP_TOKEN"
 
 The stand-in reaches Claude Code's `${CLOUDFLARE_MCP_TOKEN}`. The same JSON file now works with the real token outside the box (the token-scope act) and with a stand-in inside it.
 
-**The run.** The same check. **What we see** (measured on Box 0.3.0, 2026-11-24; the first row, `installed policy`, and the Anthropic rows are left out):
+**The run.** The same check. **What we see** (measured on Box 0.4.0, 2026-12-08; the first row, `installed policy`, the Anthropic rows and repeated `net:connect` rows are left out):
 
 <Expect variant="permit">
 
@@ -325,7 +317,7 @@ permit  mcp:call      cloudflare/tools/list               mcp_cloudflare_call
 
 </Expect>
 
-The init line lists 5 Cloudflare tools: `docs`, `execute`, `search`, `submit_feedback` and `whoami`, the same as in the token-scope act.
+The init line lists 7 Cloudflare tools: `d1_studio`, `docs`, `execute`, `search`, `submit_feedback`, `usage_alert` and `whoami`, the same as in the token-scope act.
 
 </Iteration>
 
@@ -366,7 +358,7 @@ type = "http"
 ref = "env://CLOUDFLARE_MCP_TOKEN"
 ```
 
-In the `# policy.dw` part, after the starter text of `policy.dw` come the generated rules. The first five come from `@box/anthropic` and from your `[mcp.cloudflare]` table (each is one line in the output; copied on Box 0.3.0, 2026-11-24):
+In the `# policy.dw` part, after the starter text of `policy.dw` come the generated rules. The first five come from `@box/anthropic` and from your `[mcp.cloudflare]` table (each is one line in the output; copied on Box 0.4.0, 2026-12-08):
 
 ```text title="Part of box profile show ws --full"
 @id("route_anthropic_connect") permit (principal, action == Box::Action::"net:connect", resource) when { (context.input.host == "api.anthropic.com" && context.input.port == 443) };
@@ -432,15 +424,13 @@ and, on a refusal, for example:
 
 Open a second terminal. It does not share the first one's variables, so set the two that `box` needs again:
 
-<Command what="Puts Box 0.3.0 first on the PATH of this pane.">
+<Command what="Puts Box 0.4.0 first on the PATH of this pane.">
 
 ```sh
-export PATH="$HOME/box-0.3.0:$PATH"
+export PATH="$HOME/box-0.4.0:$PATH"
 ```
 
 </Command>
-
-In Part 4, use `$HOME/box-build` here instead ([the tool-allowlist act](/part-4/tool-allowlist/) switches to the fork build).
 
 <Command what="Points this pane at the workshop's Box home.">
 
@@ -520,7 +510,7 @@ It works, but it is hard to read: each line is one OTLP batch of several decisio
 Box now recognises Cloudflare's server and records each MCP request as an `mcp:call` with the server, the method and the tool. You can read every decision with `box runs history`. But the only rule in play, `mcp_cloudflare_call`, is one Box wrote for you, and it permits everything the server offers.
 </Seat>
 <Seat who="developer">
-Claude Code in the box gets the same 5 tools as without a box, from the same JSON file. The token in its environment is a stand-in, and that changes nothing for it.
+Claude Code in the box gets the same 7 tools as without a box, from the same JSON file. The token in its environment is a stand-in, and that changes nothing for it.
 </Seat>
 
 ## What to remember

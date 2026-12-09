@@ -75,7 +75,7 @@ when { context.input.path == "/dev/null" };
 ```text title="$HOME/box-ws/profiles/ws/operate-tools.dw"
 // The security engineer's constraint, written for the one-tool-per-operation server: the agent
 // may run only the tools that read the Workers and their deployments. Every other tool of the
-// 3,053 is refused, among them o11y_telemetry_query (the Worker's logs, which hold attendee
+// catalog is refused, among them o11y_telemetry_query (the Worker's logs, which hold attendee
 // names and emails), d1_query (the attendee registry) and every deploy or delete tool.
 @id("operate_tools_only")
 @description("Only the tools that read the Workers and their deployments may run. The Worker's logs and the attendee data hold names and emails, and the agent may not deploy or delete.")
@@ -177,7 +177,7 @@ ANTHROPIC_API_KEY=sk-ant-preflight-invalid-key box run ws --no-banner -- --setti
 
 </Command>
 
-**What we see.** After about a minute the server is connected with 3,053 tools, and the terminal shows **no** per-tool warning: the rule loaded when the catalog was staged. In the check measured on 2026-11-24 with the fork build, the hand-over took 64 seconds and the run 66.2 seconds.
+**What we see.** After about 35 seconds the server is connected with 3,081 tools, and the terminal shows **no** per-tool warning (`B0402`): the rule loaded when the catalog was staged. The 446 `warning[B0403]` lines for the tools Box leaves out are there as at every start; `workers_deployments_list` is not among them. In the check measured on 2026-12-08, the hand-over took 34 seconds and the run 36.8 seconds.
 
 <Expect variant="permit">
 
@@ -225,7 +225,7 @@ Interactive mode was not run for this workshop.
 box run ws --no-banner -- --setting-sources "" --strict-mcp-config --mcp-config cloudflare-per-endpoint.json --tools ToolSearch --allowedTools mcp__cloudflare,ToolSearch --model claude-sonnet-5-5 --max-turns 12 --max-budget-usd 0.40 -p "Using only the workers_deployments_list tool of the cloudflare MCP server, list the deployments of the Worker box-poc-workshop first on account fedcba9876543210fedcba9876543210 and then on account 0123456789abcdef0123456789abcdef." --output-format stream-json --verbose < /dev/null > argument-rules.jsonl
 ```
 
-<Flag name="--max-budget-usd 0.40">The money cap. The runs measured for this workshop used 0.25: they cost USD 0.2201 to 0.2537, because of the tool names, and the logs run went over 0.25, so Claude Code ended it with `error_max_budget_usd` and reported no result. 0.40 leaves room for one more turn. Runs with 0.40 were not made for this workshop.</Flag>
+<Flag name="--max-budget-usd 0.40">The money cap. The runs measured for this workshop used 0.25: they cost USD 0.2329 to 0.2518, because of the tool names, and the tool-allowlist logs run went over 0.25, so Claude Code ended it with `error_max_budget_usd` and an empty result. 0.40 leaves room for one more turn. Runs with 0.40 were not made for this workshop.</Flag>
 <Flag name="(the rest)">As in the headless run of [the tool-allowlist act](/part-4/tool-allowlist/).</Flag>
 
 </Command>
@@ -241,21 +241,21 @@ The measured run typed this sentence as shown, with the workshop's real account 
 
 ### Box's decisions
 
-`box runs history <box ID>` for the run measured on 2026-11-24 with the fork build and your file (time column, `net:connect` rows and the gateway's `http:request` rows left out).
+`box runs history <box ID>` for the run measured on 2026-12-08 with Box 0.4.0 and your file (time column, `net:connect` rows and the gateway's `http:request` rows left out).
 
 <Expect variant="refuse" title="What you should see: one refused, one permitted">
 
 ```text
 installed  policy                    policy.dw                            -
-permit     mcp:call                  cloudflare/tools/list                mcp_cloudflare_call
 permit     mcp:call                  cloudflare/resources/list            mcp_cloudflare_call
+permit     mcp:call                  cloudflare/tools/list                mcp_cloudflare_call
 deny       workers_deployments_list  cloudflare/workers_deployments_list  this_account_only  a forbid rule matched
 permit     mcp:call                  cloudflare/workers_deployments_list  mcp_cloudflare_call
 ```
 
 </Expect>
 
-The refusal is a per-tool decision: the ACTION column holds the tool's name and RULE your rule's id. The first call got past `operate_tools_only` (the tool is on the list) and was stopped by the argument rule. The second call, with the workshop's account, was permitted.
+The refusal is a per-tool decision: the ACTION column holds the tool's name and RULE your rule's id. The first call got past `operate_tools_only` (the tool is on the list) and was stopped by the argument rule. The second call, with the workshop's account, was permitted, and went through at the first attempt: the TLS failure of [the tool-allowlist act](/part-4/tool-allowlist/#the-allowed-task) did not happen in this run.
 
 ### What the agent received
 
@@ -267,7 +267,7 @@ per-tool gate (cloudflare::Action::"workers_deployments_list"): policy denied th
 
 ### The answer, in outline
 
-The agent said it could list the deployments on only one of the two accounts. For `fedcba9876543210fedcba9876543210`: denied by `this_account_only`, which allows the tool only on the workshop's account; it did not try another route, and said the policy would have to change on your side. For the workshop's account: 5 deployments of `box-poc-workshop`, the newest (2026-11-24 05:09:57 UTC) serving all traffic, each sending 100 percent to one version, all made with wrangler by "the same author". The answer did not print the author's email address this time; it is in the tool result the agent received.
+The agent said it got the deployments for one of the two accounts only. For `fedcba9876543210fedcba9876543210`: denied by `this_account_only`, which says the agent works only on the workshop's account; it did not retry or try another route, and said listing that account would need a policy change on your side. For the workshop's account: 5 deployments of `box-poc-workshop`, the newest (2026-11-24 05:09:57 UTC) serving traffic, each sending 100 percent to one version, all made with wrangler. The answer did not print the author's email address; it is in the tool result the agent received.
 
 ## The perspectives
 
@@ -275,14 +275,14 @@ The agent said it could list the deployments on only one of the two accounts. Fo
 The policy now decides on what a tool is called with, not just its name: the same tool is permitted for the workshop's account and refused for any other, and the records name the rule. If the rule had failed to load, every call to the tool would have been refused. What the rule cannot do is look at the answer: the permitted deployments list carried the deployer's email address, and it reached the agent.
 </Seat>
 <Seat who="developer">
-For the right account nothing changed: the call ran and the answer was complete. For the wrong account the agent got a clear refusal naming the rule. The run cost $0.2326 and took 78.4 seconds, most of it the catalog wait, the same as any per-endpoint run.
+For the right account nothing changed: the call ran and the answer was complete. For the wrong account the agent got a clear refusal naming the rule. The run cost $0.2346 and took 73.5 seconds, about half of it the catalog wait, the same as any per-endpoint run.
 </Seat>
 
 **The takeaway:** a rule on a typed argument narrows an allowed tool to one account with one line, and refuses when it cannot decide, but it decides the request, never the data that comes back.
 
-<Measure act="argument-rules" task="two accounts, one tool" turns={4} tokens="328,788 in, 1,136 out" cost="$0.2326" wall="78.4 s" build="fork 535307a (Claude Code 2.1.331, 2026-11-24)" />
+<Measure act="argument-rules" task="two accounts, one tool" turns={4} tokens="332,541 in, 1,097 out" cost="$0.2346" wall="73.5 s" build="Box 0.4.0 (Claude Code 2.1.339, 2026-12-08)" />
 
-One run, headless, on 2026-11-24, with the fork build at commit 535307a and Claude Code 2.1.331, with `--max-budget-usd 0.25`. Input tokens count uncached, cache-write and cache-read tokens together. About 3,500 of them are the pack's system prompt ([Inside the pack](/part-2/inside-the-pack/)). Claude Code's own time was 13.8 seconds of the 78.4; most of the rest is the staging wait. See [Builds and gaps](/results/builds-and-gaps/).
+One run, headless, on 2026-12-08, with Box 0.4.0 and Claude Code 2.1.339, with `--max-budget-usd 0.25`. Input tokens count uncached, cache-write and cache-read tokens together. About 3,500 to 4,300 of them are the pack's system prompt ([Inside the pack](/part-2/inside-the-pack/)). Claude Code's own time was 35.6 seconds of the 73.5; most of the rest is the staging wait. See [Builds and gaps](/results/builds-and-gaps/).
 
 ## Clean up
 

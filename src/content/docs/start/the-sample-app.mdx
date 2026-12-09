@@ -142,7 +142,7 @@ Where each constraint becomes a rule:
 | Constraint | Act | The rule you write |
 |---|---|---|
 | 2, 3, 4 (blunt: everything at once) | [deny-execute](/part-3/deny-execute/) | `no_hidden_api_calls`: refuse the vendor's `execute` tool, because Box cannot see what its script does |
-| 1 to 4 | [tool-allowlist](/part-4/tool-allowlist/) | `operate_tools_only`: of the 3,053 tools, only six read tools may run |
+| 1 to 4 | [tool-allowlist](/part-4/tool-allowlist/) | `operate_tools_only`: of the 3,081 tools, only six read tools may run |
 | 5 | [argument-rules](/part-4/argument-rules/) | `this_account_only`: `workers_deployments_list` runs only on the workshop's account |
 | 1 to 5 | [request-rules](/part-5/request-rules/) | `operate_requests_only` and `no_worker_logs`: two read requests are allowed; every other Cloudflare API request is refused, and the logs path has a rule of its own |
 

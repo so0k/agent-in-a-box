@@ -93,7 +93,7 @@ box profile show ws --full
 
 ```text
 [agent]
-command = ["~/.local/share/claude/versions/2.1.331", "--append-system-prompt-file", "~/box-0.3.0/resources/packs/claude/box.md", "--append-system-prompt", "This run's box profile is the folder ~/box-ws/profiles/ws, and its file is ~/box-ws/profiles/ws/profile.toml."]
+command = ["~/.local/share/claude/versions/2.1.339", "--append-system-prompt-file", "~/box-0.4.0/resources/packs/claude/box.md", "--append-system-prompt", "This run's box profile is the folder ~/box-ws/profiles/ws, and its file is ~/box-ws/profiles/ws/profile.toml."]
 workspace = "~/leaderboard-ops"
 ```
 
@@ -176,7 +176,7 @@ The switches are from the pack's file, `resources/packs/claude/pack.toml`. The c
 
 </FileTree>
 
-A copy in storage is not yet in the model's context. To find out what reaches the model, we put a `CLAUDE.md` with a marker word and a skill named `marker-skill` into an empty home, ran a fresh profile with the same two packs once with each flag, and asked for both markers (2026-11-24, Box 0.3.0, Claude Code 2.1.331, one run each):
+A copy in storage is not yet in the model's context. To find out what reaches the model, we put a `CLAUDE.md` with a marker word and a skill named `marker-skill` into an empty home, ran a fresh profile with the same two packs once with each flag, and asked for both markers (2026-11-24, Box 0.3.0, Claude Code 2.1.331, one run each; not checked on 0.4.0, whose `pack.toml` for `@box/claude` is unchanged):
 
 | Flag after `--` | The marker word from `CLAUDE.md` | `marker-skill` offered | Input tokens |
 |---|---|---|---|
@@ -193,9 +193,9 @@ With your own `~/.claude.json`, `claude.import-app-state` may carry your finishe
 
 ## The system prompt
 
-The pack starts Claude Code with `--append-system-prompt-file` and the pack's `box.md`, a 960-word guide to the box, plus one line naming the profile's folder and file. Box passes them as flags, so `--bare` does not remove them (measured). In the `--bare` run above the model said it saw "only the system instructions about running in a box".
+The pack starts Claude Code with `--append-system-prompt-file` and the pack's `box.md`, a 1,031-word guide to the box, plus one line naming the profile's folder and file. Box passes them as flags, so `--bare` does not remove them (measured). In the `--bare` run above the model said it saw "only the system instructions about running in a box".
 
-This costs tokens. Every boxed run carries about 3,500 more input tokens than the same task without a box: the allowed task of the token-scope act, with no box, had 6,421 input tokens; the same task in the opaque-execute act had 9,900 (2026-11-24, Claude Code 2.1.331, one run each).
+This costs tokens. Every boxed run carries about 3,500 to 4,300 more input tokens than the same task without a box: the allowed task of the token-scope act, with no box, had 10,736 input tokens; the same task in the opaque-execute act had 14,993 (2026-12-08, Box 0.4.0, Claude Code 2.1.339, one run each). On 2026-11-24, with Box 0.3.0, the two were 6,421 and 9,900.
 
 It also changes the answers (measured):
 
@@ -208,7 +208,7 @@ It also changes the answers (measured):
 
 The pack's telemetry variables sent nothing in these runs: no run's records hold a connection to an OpenTelemetry port or path, and Claude Code reported `"analytics_disabled":true`. Why the exporters send nothing was not established.
 
-Claude Code itself does try one host the box refuses. Three runs were made without `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, the marker runs above. The records of all three held:
+Claude Code itself does try one host the box refuses. Three runs were made without `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, the marker runs above, and the free check of [your first profile](/part-2/first-profile/) on Box 0.4.0 is a fourth. The records of all four held:
 
 ```text
 deny  net:connect  http-intake.logs.us5.datadoghq.com:443  <default-deny>  no permit matched
@@ -271,17 +271,17 @@ secret.ref = "env://CLOUDFLARE_MCP_TOKEN"
 
 </details>
 
-The allowed task of each act, before and after. The "before" numbers were measured earlier with the hand-written profile on earlier builds and Claude Code versions; the "after" numbers on 2026-11-24 with the pack and Claude Code 2.1.331. One run each, so a single difference is not a trend.
+The allowed task of each act, before and after. The "before" numbers were measured earlier with the hand-written profile on earlier builds and Claude Code versions; the "after" numbers on 2026-12-08 with the pack, Box 0.4.0 and Claude Code 2.1.339. One run each, so a single difference is not a trend.
 
 | Act, allowed task | Before: input tokens, cost | Built on | After: input tokens, cost | Built on |
 |---|---|---|---|---|
-| token-scope | 3,981, USD 0.0160 | no box, Claude Code 2.1.325 | 6,421, USD 0.0187 | no box |
-| opaque-execute | 3,954, USD 0.0114 | box 0.1.8 | 9,900, USD 0.0229 | Box 0.3.0 |
-| deny-execute | 4,826, USD 0.0090 | pkg-fix | 8,861, USD 0.0098 | Box 0.3.0 |
-| tool-allowlist | 241,478, USD 0.2278 | pkg | 247,816, USD 0.2253 | fork 535307a |
-| request-rules | 4,089, USD 0.0140 | pkg-fix | 8,300, USD 0.0215 | Box 0.3.0 |
+| token-scope | 3,981, USD 0.0160 | no box, Claude Code 2.1.325 | 10,736, USD 0.0233 | no box |
+| opaque-execute | 3,954, USD 0.0114 | box 0.1.8 | 14,993, USD 0.0291 | Box 0.4.0 |
+| deny-execute | 4,826, USD 0.0090 | pkg-fix | 13,823, USD 0.0112 | Box 0.4.0 |
+| tool-allowlist | 241,478, USD 0.2278 | pkg | 335,110, USD 0.2391 | Box 0.4.0 |
+| request-rules | 4,089, USD 0.0140 | pkg-fix | 8,901, USD 0.0155 | Box 0.4.0 |
 
-The token-scope act has no box, so its rise is not the pack; its cause was not established. In the boxed acts the cheap tasks roughly doubled in input tokens, which is about the size of `box.md`. [Measurements](/results/measurements/) has every run.
+The token-scope act has no box, so its rise is not the pack; its cause was not established. In the boxed acts the cheap tasks gained 4,812 to 11,039 input tokens (computed), more than `box.md` alone accounts for; with one run each and the token-scope act rising too, how much of that is the pack is not established. [Measurements](/results/measurements/) has every run.
 
 ## The perspectives
 
@@ -289,7 +289,7 @@ The token-scope act has no box, so its rise is not the pack; its cause was not e
 The pack copies parts of a developer's `~/.claude` into storage, and some parts have no switch. The control that matters is the flag that keeps them away from the model, `--bare` or `--setting-sources ""`, and every act passes one. The Locked starter adds no permit beyond `/dev/null`, so every other permit of a run comes from a pack or a line of the profile you can read.
 </Seat>
 <Seat who="developer">
-The pack saves the run-by-run discovery a hand-written profile needs, and it tells the agent about the box. That guide costs about 3,500 input tokens per run, and it shows in the answers: the agent talks about the banner and proposes profile edits.
+The pack saves the run-by-run discovery a hand-written profile needs, and it tells the agent about the box. That guide costs about 3,500 to 4,300 input tokens per run, and it shows in the answers: the agent talks about the banner and proposes profile edits.
 </Seat>
 
 ## What to remember

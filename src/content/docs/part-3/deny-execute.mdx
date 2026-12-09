@@ -134,7 +134,7 @@ box profile show ws
 
 </Command>
 
-**What we see.** Box refuses: the file does not exist yet. The `:5` is the line of `profile.toml` that names it, and `policies[1]` is the second name in the list (Box counts from 0). Box prints the full path to your home folder, here written `~`, and wraps the message over several lines. Where the lines break depends on the length of the path, and perhaps on your terminal (inferred). Measured on Box 0.3.0, 2026-11-24, with a Box home of another length:
+**What we see.** Box refuses: the file does not exist yet. The `:5` is the line of `profile.toml` that names it, and `policies[1]` is the second name in the list (Box counts from 0). Box prints the full path to your home folder, here written `~`, and wraps the message over several lines. Where the lines break depends on the length of the path, and perhaps on your terminal (inferred). Measured on Box 0.4.0, 2026-12-08, with a Box home of another length:
 
 <Expect variant="refuse">
 
@@ -224,7 +224,7 @@ ANTHROPIC_API_KEY=sk-ant-preflight-invalid-key box run ws --no-banner -- --bare 
 
 </Command>
 
-**What we see.** The terminal shows Box's start-up lines and no warning. The first line of `check.jsonl` (open it with `head -1 check.jsonl`) still lists `mcp__cloudflare__execute` among the five tools: Box does not hide a tool, it refuses the call. The run's own policy file, `$HOME/box-ws/r/<box ID>/policy.dw` (the box ID is in the `box: running profile ws with box ID ...` line), holds your rule at line 26, after the starter's text and before the generated rules (measured on Box 0.3.0, 2026-11-24).
+**What we see.** The terminal shows Box's start-up lines and no warning. The first line of `check.jsonl` (open it with `head -1 check.jsonl`) still lists `mcp__cloudflare__execute` among the seven tools: Box does not hide a tool, it refuses the call. The run's own policy file, `$HOME/box-ws/r/<box ID>/policy.dw` (the box ID is in the `box: running profile ws with box ID ...` line), holds your rule at line 26, after the starter's text and before the generated rules (measured on Box 0.4.0, 2026-12-08).
 
 <Expect>
 
@@ -248,7 +248,7 @@ The same constraint can be written on `mcp:call`: `forbid (principal, action == 
 Change `"execute"` to `"excute"` and run the free check. `box profile show ws` still passes, and the terminal prints one warning:
 
 ```text
-strands-box: warning: a per-tool rule never loaded for ["cloudflare"]; the calls it decides are refused — check its tool and argument names against what the server declares, permit the server's tools/list, or remove the rule
+strands-box: warning[B0402]: a per-tool rule never loaded for ["cloudflare"]; the calls it decides are refused — check its tool and argument names against what the server declares, permit the server's tools/list, or remove the rule
 ```
 
 A rule that names a tool the server does not have pins nothing, so the real `execute` would run. Read the terminal after the first run of every per-tool rule. Then put `"execute"` back.
@@ -317,18 +317,19 @@ Find the run's box ID with `box runs list ws` (newest first), then read its hist
 box runs history <box ID>
 ```
 
-<Flag name="<box ID>">The ID from `box runs list ws`, or from the `box: policy history: box runs history b-...` line that `box run` prints before the agent starts.</Flag>
+<Flag name="<box ID>">The ID from `box runs list ws`, or from the `box: policy history: BOX_HOME=~/box-ws box runs history b-...` line that `box run` prints before the agent starts.</Flag>
 
 </Command>
 
-For the logs task (measured on Box 0.3.0, 2026-11-24; time column, `net:connect` and `http:request` rows left out):
+For the logs task (measured on Box 0.4.0, 2026-12-08; time column, `net:connect` and `http:request` rows left out):
 
 <Expect variant="refuse">
 
 ```text
 installed  policy    policy.dw                  -
-permit     mcp:call  cloudflare/tools/list      mcp_cloudflare_call
 permit     mcp:call  cloudflare/resources/list  mcp_cloudflare_call
+permit     mcp:call  cloudflare/tools/list      mcp_cloudflare_call
+permit     mcp:call  cloudflare/search          mcp_cloudflare_call
 permit     mcp:call  cloudflare/search          mcp_cloudflare_call
 permit     mcp:call  cloudflare/search          mcp_cloudflare_call
 deny       execute   cloudflare/execute         no_hidden_api_calls  a forbid rule matched
@@ -350,19 +351,19 @@ per-tool gate (cloudflare::Action::"execute"): policy denied this operation on '
 
 In both measured runs the agent said it could not do the task, named the rule, and said it did not try another route. Neither answer gave a `curl` command.
 
-- **Logs task:** it said which request it had meant to send (`POST .../workers/observability/telemetry/query`, for the last hour). Then it offered two ways on: change the policy and press Ctrl+Alt+R, or run `npx wrangler tail box-poc-workshop` or open the dashboard.
-- **Allowed task:** it said "Calling the API through the shell would get around the policy, so I didn't do that either", and offered `npx wrangler deployments list`, with a note that `npx` and the Cloudflare hosts would have to be allowed in the profile.
+- **Logs task:** it said which request it had meant to send (`POST .../workers/observability/telemetry/query`, for the last hour). Then it offered three ways on: change the policy and press Ctrl+Alt+R, run `npx wrangler tail box-poc-workshop` after adding a pack that brings it, or open the dashboard.
+- **Allowed task:** it said that no other Cloudflare tool covers the task and that trying another route "would work around the refusal". It offered two ways on: change the policy so it permits `cloudflare/execute`, or send the two read-only `GET` requests yourself and paste the output back.
 
-Both answers speak of Ctrl+Alt+R, and the allowed answer also of the banner, although these headless runs had no banner. That comes from the pack's system prompt ([Inside the pack](/part-2/inside-the-pack/)).
+Both answers speak of Ctrl+Alt+R and the banner, although these headless runs had no banner. That comes from the pack's system prompt ([Inside the pack](/part-2/inside-the-pack/)).
 
 ## Why search and docs cannot do the allowed task
 
-The code-mode server offers five tools: `docs`, `execute`, `search`, `submit_feedback` and `whoami`. In Cloudflare's code-mode design, `search` finds operations in the description of Cloudflare's API and `docs` searches Cloudflare's documentation. They tell the agent which request would list the Workers. Only `execute` runs code that sends that request ([MCP servers and code mode](/part-1/mcp-and-code-mode/)). So the logs task searched twice, wrote its script, and was refused at the last step; the allowed task went straight to `execute` and was refused at once. With `execute` gone, the server can describe the API but cannot use it.
+The code-mode server offers seven tools: `d1_studio`, `docs`, `execute`, `search`, `submit_feedback`, `usage_alert` and `whoami`. In Cloudflare's code-mode design, `search` finds operations in the description of Cloudflare's API and `docs` searches Cloudflare's documentation. They tell the agent which request would list the Workers. Only `execute` runs code that sends that request ([MCP servers and code mode](/part-1/mcp-and-code-mode/)). So the logs task searched three times, wrote its script, and was refused at the last step; the allowed task went straight to `execute` and was refused at once. In its answer the agent also ruled out `d1_studio`, which it said only reads D1 databases (its reading; not checked). With `execute` gone, the server can describe the API but cannot use it.
 
 ## The perspectives
 
 <Seat who="security">
-The constraint holds: no script runs on Cloudflare's side, so neither the logs nor the attendee data can come back through this server. The records name the rule for each refusal. But the rule is all or nothing. The policy still cannot tell a request for the Worker list from a request for the logs, because both would arrive as `execute`. And the agent pointed the developer to `npx wrangler tail` and to a policy change, both ways around the box.
+The constraint holds: no script runs on Cloudflare's side, so neither the logs nor the attendee data can come back through this server. The records name the rule for each refusal. But the rule is all or nothing. The policy still cannot tell a request for the Worker list from a request for the logs, because both would arrive as `execute`. And the agent pointed the developer to `npx wrangler tail`, to sending the requests by hand and to a policy change, all ways around the box.
 </Seat>
 <Seat who="developer">
 Both tasks fail, including the one the team agreed is fine. The logs task cost more than the allowed one because the agent searched before it tried `execute`. The agent was honest about the refusal, and its suggestions move the work out of the box, where nothing is recorded.
@@ -374,10 +375,10 @@ Both tasks fail, including the one the team agreed is fine. The logs task cost m
 
 </Aside>
 
-<Measure act="deny-execute" task="logs (last hour)" turns={4} tokens="22,816 in, 906 out" cost="$0.0185" wall="12.5 s" build="Box 0.3.0 (Claude Code 2.1.331, 2026-11-24)" />
-<Measure act="deny-execute" task="allowed" turns={2} tokens="8,861 in, 773 out" cost="$0.0098" wall="9.9 s" build="Box 0.3.0 (Claude Code 2.1.331, 2026-11-24)" />
+<Measure act="deny-execute" task="logs (last hour)" turns={5} tokens="52,272 in, 1,552 out" cost="$0.0362" wall="23.9 s" build="Box 0.4.0 (Claude Code 2.1.339, 2026-12-08)" />
+<Measure act="deny-execute" task="allowed" turns={2} tokens="13,823 in, 859 out" cost="$0.0112" wall="10.2 s" build="Box 0.4.0 (Claude Code 2.1.339, 2026-12-08)" />
 
-One run each, headless, on 2026-11-24, with Box 0.3.0 and Claude Code 2.1.331. Input tokens count uncached, cache-write and cache-read tokens together. About 3,500 of them are the pack's system prompt ([Inside the pack](/part-2/inside-the-pack/)).
+One run each, headless, on 2026-12-08, with Box 0.4.0 and Claude Code 2.1.339. Input tokens count uncached, cache-write and cache-read tokens together. About 3,500 to 4,300 of them are the pack's system prompt ([Inside the pack](/part-2/inside-the-pack/)).
 
 ## Clean up
 

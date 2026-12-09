@@ -125,15 +125,15 @@ How long each act took on the clock (from [Measurements](/results/measurements/)
 
 | Part | Pages | Act | Wall time of one run, as measured |
 |---|---|---|---|
-| 1 | 2 | token-scope | 10 s (allowed task), 21 s (logs task); no box, Claude Code 2.1.331 |
-| 2 | 6 | opaque-execute | 16 s (logs task) |
-| 3 | 2 | deny-execute | 13 s (logs task) |
-| 4 | 4 | tool-allowlist, argument-rules | 78 s to 82 s per run; most of it is Box preparing the server's 3,053 tools before the agent may use them |
-| 5 | 3 | request-rules | 8 s (allowed task), 10 s (logs task) |
+| 1 | 2 | token-scope | 10 s (allowed task), 23 s (logs task); no box |
+| 2 | 6 | opaque-execute | 18 s (logs task) |
+| 3 | 2 | deny-execute | 24 s (logs task) |
+| 4 | 4 | tool-allowlist, argument-rules | 54 s to 73 s per run; half of it or more (34 s to 39 s in the free checks) is Box preparing the server's 3,081 tools before the agent may use them |
+| 5 | 3 | request-rules | 9 s (allowed task), 11 s (logs task) |
 
 </div>
 
-The times for the five boxed acts come from Box 0.3.0 and, for Part 4, a local fork build, with Claude Code 2.1.331, one run each on 2026-11-24. [Builds and gaps](/results/builds-and-gaps/) explains any local builds used at the time of writing.
+The times come from Box 0.4.0 and Claude Code 2.1.339, one run each on 2026-12-08.
 
 ## What to remember
 

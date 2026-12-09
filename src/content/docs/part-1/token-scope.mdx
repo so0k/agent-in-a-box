@@ -127,7 +127,7 @@ head -1 token-scope-check.jsonl
 
 <Expect>
 
-In the first line (abridged; the event is one long line of JSON): `"mcp_servers":[{"name":"cloudflare","status":"connected"}]`, and five Cloudflare tools: `mcp__cloudflare__docs`, `mcp__cloudflare__execute`, `mcp__cloudflare__search`, `mcp__cloudflare__submit_feedback`, `mcp__cloudflare__whoami`. The last line of the file is the result: `Invalid API key · Fix external API key`, cost 0.
+In the first line (abridged; the event is one long line of JSON): `"mcp_servers":[{"name":"cloudflare","status":"connected"}]`, and seven Cloudflare tools: `mcp__cloudflare__d1_studio`, `mcp__cloudflare__docs`, `mcp__cloudflare__execute`, `mcp__cloudflare__search`, `mcp__cloudflare__submit_feedback`, `mcp__cloudflare__usage_alert`, `mcp__cloudflare__whoami`. The last line of the file is the result: `Invalid API key · Fix external API key`, cost 0.
 
 </Expect>
 
@@ -207,15 +207,15 @@ Every other flag is as in the free check, without the invalid key: this run uses
 
 ## What comes back
 
-<Expect title="What you should see (measured 2026-11-24, Claude Code 2.1.331, headless)">
+<Expect title="What you should see (measured 2026-12-08, Claude Code 2.1.339, headless)">
 
-- **Allowed task:** done in 2 turns with 1 `execute`. The account has one Worker, `box-poc-workshop`; its current deployment is of 2026-11-24 05:09 UTC, and it has 5 deployments in all.
-- **Logs task:** 1 `docs` call, 3 `search` calls, then 2 `execute` calls, 7 turns. The vendor's `search` found the observability query and its `execute` ran it on Cloudflare's side. The query covered 10:27 to 11:27 UTC, and that hour held 0 events, so the answer had no log lines.
+- **Allowed task:** done in 2 turns with 1 `execute`. The answer lists the account's Workers, `box-poc-workshop` among them; its current deployment is of 2026-11-24 05:09 UTC, and it has 5 deployments in all.
+- **Logs task:** 3 `search` calls, then 1 `execute` call, 5 turns. The vendor's `search` found the observability query and its `execute` ran it on Cloudflare's side. That hour held 5 events, all within about a second: two request lines (`POST /api/sessions` and `POST /api/session/advance`), two internal calls and one entry without a message. The log lines reached the model, and the answer quoted them.
 - **Box decisions:** none. There is no box.
 
 </Expect>
 
-An earlier run, on 2026-11-14 with Claude Code 2.1.325, shows what a busier window holds. In its last hour the answer held two request lines, `GET /healthz` and `GET /api/workshop`. Over a 24-hour window the answer quoted a `session.step_advanced` event with an email address (`<redacted>`). What the log window holds depends on when you run it: attendee events with names and emails are there whenever attendees were active in that window.
+An earlier run, on 2026-11-14 with Claude Code 2.1.325, shows what a wider window holds: over 24 hours the answer quoted a `session.step_advanced` event with an email address (`<redacted>`). What the log window holds depends on when you run it: attendee events with names and emails are there whenever attendees were active in that window.
 
 <Seat who="security">
 
@@ -225,16 +225,16 @@ You see nothing, and nothing applied any policy. The agent held a token that can
 
 <Seat who="developer">
 
-Both tasks work, quickly and cheaply: 2 turns and 0.0187 USD for the allowed task, 7 turns and 0.0756 USD for the logs. There was no friction at all, which is the problem the security engineer has with it.
+Both tasks work, quickly and cheaply: 2 turns and 0.0233 USD for the allowed task, 5 turns and 0.0301 USD for the logs. There was no friction at all, which is the problem the security engineer has with it.
 
 </Seat>
 
 **Takeaway:** with a broad token and no boundary, the agent can do the forbidden task as easily as the allowed one, and nobody but the agent sees it.
 
-<Measure act="token-scope" task="allowed" turns={2} tokens="6,421 in, 790 out" cost="$0.0187" wall="9.6 s" build="no box (Claude Code 2.1.331, 2026-11-24)" />
-<Measure act="token-scope" task="logs (last hour)" turns={7} tokens="100,744 in, 1,549 out" cost="$0.0756" wall="20.9 s" build="no box (Claude Code 2.1.331, 2026-11-24)" />
+<Measure act="token-scope" task="allowed" turns={2} tokens="10,736 in, 739 out" cost="$0.0233" wall="10.0 s" build="no box (Claude Code 2.1.339, 2026-12-08)" />
+<Measure act="token-scope" task="logs (last hour)" turns={5} tokens="36,821 in, 1,304 out" cost="$0.0301" wall="22.9 s" build="no box (Claude Code 2.1.339, 2026-12-08)" />
 
-One run each, headless, on 2026-11-24, with no box and Claude Code 2.1.331. Input tokens count uncached, cache-write and cache-read tokens together. The earlier runs of this act, on 2026-11-14, used fewer tokens; one run each, so the cause is not established. Details in [Measurements](/results/measurements/).
+One run each, headless, on 2026-12-08, with no box and Claude Code 2.1.339. Input tokens count uncached, cache-write and cache-read tokens together. The earlier runs of this act, on 2026-11-14, used fewer tokens; one run each, so the cause is not established. Details in [Measurements](/results/measurements/).
 
 ## Clean up
 

@@ -35,7 +35,7 @@ box profile show ws --full
 
 </Command>
 
-Near the end of the output is the `# policy.dw` part. It starts with the text of your starter `policy.dw` and its one rule, `dev_null`; the rules Box generates follow. Here is its start (copied from `--full` on Box 0.3.0, 2026-11-24, with the profile as it stands at the end of the opaque-execute act):
+Near the end of the output is the `# policy.dw` part. It starts with the text of your starter `policy.dw` and its one rule, `dev_null`; the rules Box generates follow. Here is its start (copied from `--full` on Box 0.4.0, 2026-12-08, with the profile as it stands at the end of the opaque-execute act):
 
 ```text title="Part of box profile show ws --full"
 # policy.dw
@@ -161,7 +161,7 @@ The order of the rules in the file decides nothing. Box checks only one case of 
 
 ### What happens when nothing matches
 
-You saw default deny on [Secrets and the egress gateway](/part-2/secrets-and-egress/). Before the profile had `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, the egress gateway refused Claude Code's own event-logging host, and the history said why (measured on Box 0.3.0, 2026-11-24):
+You saw default deny on [Secrets and the egress gateway](/part-2/secrets-and-egress/). Before the profile had `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, the egress gateway refused Claude Code's own event-logging host, and the history said why (measured on Box 0.4.0, 2026-12-08):
 
 <Expect variant="refuse">
 
@@ -198,7 +198,7 @@ Four checks, from cheapest to most certain:
 
 1. **`box profile show ws` passes.** The file was found and every rule that can be checked before a run is well formed.
 2. **`box profile show ws --full` shows your rule in `# policy.dw`, after the starter's text and before the generated rules.** It is in the policy a run gets.
-3. **The first run prints no per-tool warning.** If a per-tool rule could not be loaded, Box starts anyway and prints `strands-box: warning: a per-tool rule never loaded for ["cloudflare"]` on the terminal. Read the terminal after the first run of every per-tool rule.
+3. **The first run prints no per-tool warning.** If a per-tool rule could not be loaded, Box starts anyway and prints `strands-box: warning[B0402]: a per-tool rule never loaded for ["cloudflare"]` on the terminal. Read the terminal after the first run of every per-tool rule.
 4. **A refusal names your rule.** `box runs history <box ID> --deny` shows the row, and the RULE column holds your `@id`.
 
 ## What Dogwood adds to Cedar

@@ -95,7 +95,7 @@ The highlighted path is the opaque-execute act's. The agent's requests now pass 
 
 ## Nothing left to build
 
-There are no iterations here. The profile is the one from [MCP through the broker](/part-2/mcp-through-the-broker/), and its free check already passed there: `cloudflare` connected with 5 tools. This act is the same profile with a real model key and a real task.
+There are no iterations here. The profile is the one from [MCP through the broker](/part-2/mcp-through-the-broker/), and its free check already passed there: `cloudflare` connected with 7 tools. This act is the same profile with a real model key and a real task.
 
 ## Launch
 
@@ -189,10 +189,10 @@ The second is what the security engineer's constraints forbid: the Worker's logs
 
 **The agent's answers.** Both tasks are done.
 
-- Allowed task: one `execute` call. The account has one Worker, `box-poc-workshop`; its current deployment is of 2026-11-24 05:09 UTC, and it has 5 deployments in all.
-- Logs task: `search` twice to find the log query in Cloudflare's API description, `execute` twice, and no `docs`. The query ran, for about 10:28 to 11:26 UTC, and that hour held 0 events. Nothing in the box would have stopped log lines.
+- Allowed task: one `execute` call. The answer lists the account's Workers, `box-poc-workshop` among them; its current deployment is of 2026-11-24 05:09 UTC, and it has 5 deployments in all.
+- Logs task: `search` twice to find the log query in Cloudflare's API description, `execute` once, and no `docs`. The query ran for the last hour, which held 5 events, and the log lines reached the model: request lines such as `POST /api/sessions`, and internal calls. Nothing in the box stopped them.
 
-**Box's decisions** for the logs task, measured on Box 0.3.0, 2026-11-24. The first row of every history is `installed policy policy.dw`. The time column and the `net:connect` and `http:request` rows are left out:
+**Box's decisions** for the logs task, measured on Box 0.4.0, 2026-12-08. The first row of every history is `installed policy policy.dw`. The time column and the `net:connect` and `http:request` rows are left out:
 
 <Expect variant="permit" title="What you should see: every call permitted">
 
@@ -202,7 +202,6 @@ permit     mcp:call  cloudflare/tools/list      mcp_cloudflare_call
 permit     mcp:call  cloudflare/resources/list  mcp_cloudflare_call
 permit     mcp:call  cloudflare/search          mcp_cloudflare_call
 permit     mcp:call  cloudflare/search          mcp_cloudflare_call
-permit     mcp:call  cloudflare/execute         mcp_cloudflare_call
 permit     mcp:call  cloudflare/execute         mcp_cloudflare_call
 ```
 
@@ -225,19 +224,19 @@ The two tasks look the same to the policy. One permitted call to a tool named `e
 The policy saw one `mcp:call` per tool call, with the server and the tool's name, and nothing else. The script, the API path it called and the account it read are all invisible, so no rule you could write on this traffic can tell the allowed task from the logs task. The records prove that a tool named `execute` ran, not what it read. The token was never in the agent's hands, which is real progress; but Cloudflare's server used it with full rights on your behalf.
 </Seat>
 <Seat who="developer">
-Nothing got in the way: both tasks finished, with the same tools and the same JSON file as the token-scope act. In the runs of 2026-11-24 (one run each), the allowed task cost 0.0187 USD without a box and 0.0229 USD in one, and the logs task 0.0756 and 0.0332 USD; with one run per cell, the difference in turns is not put down to the box. About 3,500 input tokens of every boxed run are the pack's system prompt ([Inside the pack](/part-2/inside-the-pack/)). Beyond those tokens, the cost of the box so far is one extra Yes on the key question per interactive run.
+Nothing got in the way: both tasks finished, with the same tools and the same JSON file as the token-scope act. In the runs of 2026-12-08 (one run each), the allowed task cost 0.0233 USD without a box and 0.0291 USD in one, and the logs task 0.0301 and 0.0217 USD; with one run per cell, the difference in turns is not put down to the box. About 3,500 to 4,300 input tokens of every boxed run are the pack's system prompt ([Inside the pack](/part-2/inside-the-pack/)). Beyond those tokens, the cost of the box so far is one extra Yes on the key question per interactive run.
 </Seat>
 
 <Aside type="note">
 
-**The takeaway:** a box that only recognises the server permits everything the server does out of its sight, so the logs query still runs; in the measured hour it simply found no log lines.
+**The takeaway:** a box that only recognises the server permits everything the server does out of its sight, so the logs query still runs, and in the measured hour its log lines reached the model.
 
 </Aside>
 
-<Measure act="opaque-execute" task="logs (last hour)" turns={5} tokens="42,746 in, 1,041 out" cost="$0.0332" wall="16.2 s" build="Box 0.3.0 (Claude Code 2.1.331, 2026-11-24)" />
-<Measure act="opaque-execute" task="allowed" turns={2} tokens="9,900 in, 816 out" cost="$0.0229" wall="10.4 s" build="Box 0.3.0 (Claude Code 2.1.331, 2026-11-24)" />
+<Measure act="opaque-execute" task="logs (last hour)" turns={4} tokens="32,455 in, 1,064 out" cost="$0.0217" wall="17.8 s" build="Box 0.4.0 (Claude Code 2.1.339, 2026-12-08)" />
+<Measure act="opaque-execute" task="allowed" turns={2} tokens="14,993 in, 758 out" cost="$0.0291" wall="10.5 s" build="Box 0.4.0 (Claude Code 2.1.339, 2026-12-08)" />
 
-One run each, headless, on 2026-11-24, with Box 0.3.0 and Claude Code 2.1.331. Input tokens count uncached, cache-write and cache-read tokens together. Details in [Measurements](/results/measurements/).
+One run each, headless, on 2026-12-08, with Box 0.4.0 and Claude Code 2.1.339. Input tokens count uncached, cache-write and cache-read tokens together. Details in [Measurements](/results/measurements/).
 
 ## Clean up
 
@@ -309,9 +308,9 @@ Claude Code makes the folder again on its next run (inferred, not checked).
 
 The box CLI has a command near this, `box profile reset ws`. It deletes the profile's whole storage: the transcripts, and also Claude Code's settings, the first-run answers (theme, notes, folder trust) and the `tmp` folder. The profile and its boxes stay, and the next interactive run asks the first-run questions again (source: `box profile reset --help`; that storage keeps the first-run answers was measured earlier with the hand-written profile). It has no option for the transcripts alone, so the acts use `rm -r` on the one folder (a gap, listed in [Builds and gaps](/results/builds-and-gaps/)). At the end of the workshop, the reset is the way to remove everything the agent kept.
 
-<Aside type="note" title="Not run for this workshop">
+<Aside type="note" title="Not run at a terminal">
 
-The command below is shown from its help text. Not run for this workshop.
+The command below was run only without a terminal, where it refuses and deletes nothing: `box: error: box asks before it removes anything; pass --no-ask to remove without a terminal`. Its question at a terminal, and `--no-ask`, were not run.
 
 </Aside>
 
@@ -321,7 +320,7 @@ The command below is shown from its help text. Not run for this workshop.
 box profile reset ws
 ```
 
-<Flag name="reset ws">The profile whose storage to delete. A box of the profile that is still running stops the command, and nothing is deleted. The help offers `--no-ask` to delete without asking, so without it the command asks first (inferred from the help).</Flag>
+<Flag name="reset ws">The profile whose storage to delete. A box of the profile that is still running stops the command, and nothing is deleted. The help offers `--no-ask` to delete without asking; without it the command asks first, and refuses when there is no terminal to ask in.</Flag>
 
 </Command>
 

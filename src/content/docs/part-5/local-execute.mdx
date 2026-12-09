@@ -14,7 +14,7 @@ import { PartProgress, Pieces, CatchUp, Iteration, Command, Flag, Why, ReadMore,
 
 <PartProgress current="part-5/local-execute" />
 
-Here we build the one new piece this workshop proposes: an MCP server with the same two tools as code mode, `search` and `execute`, whose `execute` runs the agent's script inside the box. Part 4 let the security engineer decide each operation, but each run cost 246,000 to 329,000 input tokens and waited more than a minute for the tool list. We want both: code mode's small tool list for the developer, and a decision on every API request for the security engineer.
+Here we build the one new piece this workshop proposes: an MCP server with the same two tools as code mode, `search` and `execute`, whose `execute` runs the agent's script inside the box. Part 4 let the security engineer decide each operation, but each run cost 171,000 to 335,000 input tokens and waited more than half a minute for the tool list. We want both: code mode's small tool list for the developer, and a decision on every API request for the security engineer.
 
 <CatchUp>
 
@@ -73,7 +73,7 @@ when { context.input.path == "/dev/null" };
 ```text title="$HOME/box-ws/profiles/ws/operate-tools.dw"
 // The security engineer's constraint, written for the one-tool-per-operation server: the agent
 // may run only the tools that read the Workers and their deployments. Every other tool of the
-// 3,053 is refused, among them o11y_telemetry_query (the Worker's logs, which hold attendee
+// catalog is refused, among them o11y_telemetry_query (the Worker's logs, which hold attendee
 // names and emails), d1_query (the attendee registry) and every deploy or delete tool.
 @id("operate_tools_only")
 @description("Only the tools that read the Workers and their deployments may run. The Worker's logs and the attendee data hold names and emails, and the agent may not deploy or delete.")
@@ -146,7 +146,7 @@ Each act so far traded one thing for another.
 
 - In the opaque-execute act the vendor's `execute` ran the agent's script on Cloudflare's side. Box saw one `mcp:call` for `execute` and no request to `api.cloudflare.com` at all. The logs came back.
 - In the deny-execute act the security engineer refused `execute` by name. Both tasks were refused, the harmless one too.
-- In the tool-allowlist and argument-rules acts the vendor's server offered one tool per API operation, 3,053 of them. The policy could decide each operation and even its arguments. The developer paid for it: 246,000 to 329,000 input tokens and 77.5 to 81.8 seconds per run, measured on 2026-11-24 on the fork build (see [Measurements](/results/measurements/)).
+- In the tool-allowlist and argument-rules acts the vendor's server offered one tool per API operation, 3,081 of them. The policy could decide each operation and even its arguments. The developer paid for it: 171,000 to 335,000 input tokens and 53.7 to 73.5 seconds per run, measured on 2026-12-08 on Box 0.4.0 (see [Measurements](/results/measurements/)).
 
 <Aside type="note">
 
@@ -215,47 +215,7 @@ A local server is a program, not a URL, so the two declarations name a program.
 
 Box puts a stand-in program, an alias, on the agent's `PATH`, named after the file name of the profile's program: here `node`. When Claude Code runs `node` with the same arguments in the same order, Box asks policy (`shell:spawn`, with the generated rule `mcp_exec-proxy_spawn`), starts the declared program in its own sandbox, and passes the MCP messages through its MCP broker. The broker decides each `mcp:call` (generated rule `mcp_exec-proxy_call`) and reads the server's `tools/list` to type each tool.
 
-If the two declarations differ, the alias runs the next ordinary program of that name on the agent's `PATH`, with no MCP checks at all (Box docs, `mcp.md`). In this workshop's box there is no other `node` on the agent's `PATH`, so the start simply fails. Measured in an earlier test with a scratch server: `strands-box: no ordinary executable for "node" on the agent's PATH`, exit status 127.
-
-## Back to the release
-
-Part 4 ran on the fork build. From here on we use the Box 0.3.0 release again, so we put it first on the `PATH`.
-
-<Command what="Puts the Box 0.3.0 release in front of the fork build on the PATH, for this terminal.">
-
-```sh
-export PATH="$HOME/box-0.3.0:$PATH"
-```
-
-<Flag name="export">Makes the variable visible to every program started from this terminal.</Flag>
-<Flag name="$HOME/box-0.3.0">The folder where the set-up unpacked the release.</Flag>
-<Flag name=":$PATH">Keeps the folders that were already on the `PATH`, after the new one.</Flag>
-
-</Command>
-
-<Command what="Prints the version of the box command the shell now finds.">
-
-```sh
-box --version
-```
-
-<Flag name="--version">Prints the version and stops.</Flag>
-
-</Command>
-
-<Expect>
-
-```text
-box 0.3.0
-```
-
-</Expect>
-
-The shell runs the first `box` it finds on the `PATH`, so the folder put first wins: `box 0.3.0` is the release, `box 0.1.0` the fork. Both builds read the same `BOX_HOME`, the same profile `ws` and the same storage (measured), so nothing else changes. A new terminal that runs the set-up's lines starts on the release already.
-
-<Aside type="note" title="Not run for this workshop">
-The PATH lines were not run for this workshop; the runs called each binary by its full path. `"$HOME/box-0.3.0/box" --version` printing `box 0.3.0` is measured.
-</Aside>
+If the two declarations differ, the alias runs the next ordinary program of that name on the agent's `PATH`, with no MCP checks at all (Box docs, `mcp.md`). In this workshop's box there is no other `node` on the agent's `PATH`, so the start simply fails. Measured in an earlier test with a scratch server, before Box added message codes: `strands-box: no ordinary executable for "node" on the agent's PATH`, exit status 127.
 
 ## Build it
 
@@ -338,10 +298,6 @@ ANTHROPIC_API_KEY=sk-ant-preflight-invalid-key box run ws --no-banner -- --bare 
 
 **What we see.** Claude Code still knows the server, but Box no longer does, so its host is closed again.
 
-<Aside type="note" title="Not run for this workshop">
-Measured earlier with the hand-written profile, on an earlier local build; not run again for this workshop.
-</Aside>
-
 <Expect variant="refuse">
 
 ```text
@@ -417,10 +373,6 @@ The new file sits in the workspace, and its argument points into the copy of the
 
 **What we see.** The server fails, and Box records nothing for it.
 
-<Aside type="note" title="Not run for this workshop">
-Measured earlier with the hand-written profile, on an earlier local build; not run again for this workshop.
-</Aside>
-
 <Expect variant="refuse">
 
 ```text
@@ -492,10 +444,6 @@ command = ["${{ home }}/.local/share/mise/installs/node/22.23.4/bin/node", "${{ 
 
 **What we see.** Policy permits the start, and the server still does not answer.
 
-<Aside type="note" title="Not run for this workshop">
-Measured earlier with the hand-written profile, on an earlier local build; not run again for this workshop.
-</Aside>
-
 <Expect>
 
 ```text
@@ -504,16 +452,16 @@ permit  shell:spawn  ~/.local/share/mise/installs/node/22.23.4/bin/node  mcp_exe
 permit  shell:spawn  ~/.local/share/mise/installs/node/22.23.4/bin/node  mcp_exec-proxy_spawn
 ```
 
-On the terminal, Box also prints these two lines:
+On the terminal, Box also prints these two lines, once for each of the two starts:
 
 ```text
-strands-box broker: rejected client: MCP server closed stdout before it sent a complete response
-[mcp.exec-proxy] broad exec: may run any reachable binary, and load code it writes into its writable grants above
+strands-box: note[B0201]: [mcp.exec-proxy] broad exec: may run any reachable binary, and load code it writes into its writable grants above
+strands-box: warning[B1101]: broker rejected client: MCP server closed stdout before it sent a complete response
 ```
 
 </Expect>
 
-The status is `pending` after Claude Code's default 30 second wait for a server. The first line on the terminal says the server ended before it answered. The reason is that its sandbox gives it nothing to read: not Node's own libraries, not the proxy's code. Box does not show Node's own error message; that is one of the [gaps](/results/builds-and-gaps/). The second line is Box's start-up report warning that a Node server (this report line is also printed by Box 0.3.0, measured with the finished profile of the request-rules act) can run any program it can reach and load code from where it can write. In this profile it can write nowhere.
+The status is `pending` after Claude Code's default 30 second wait for a server. The `warning[B1101]` line says the server ended before it answered. The reason is that its sandbox gives it nothing to read: not Node's own libraries, not the proxy's code. Box does not show Node's own error message; that is one of the [gaps](/results/builds-and-gaps/). The `note` line is part of Box's start-up report for the server: a Node server can run any program it can reach and load code from where it can write. In this profile it can write nowhere.
 
 <Why>
 
@@ -570,10 +518,6 @@ filesystem.read = [
 
 **What we see.** The server connects and offers its two tools.
 
-<Aside type="note" title="Not run for this workshop">
-This iteration's own check was measured earlier with the hand-written profile, on an earlier local build; not run again for this workshop. The end state, connected with two tools, is confirmed by the request-rules act's free check on Box 0.3.0, with a later profile that also holds the route and the rules.
-</Aside>
-
 <Expect variant="permit">
 
 ```text
@@ -582,7 +526,7 @@ permit  shell:spawn  ~/.local/share/mise/installs/node/22.23.4/bin/node  mcp_exe
 permit  mcp:call     exec-proxy/tools/list                               mcp_exec-proxy_call
 ```
 
-The `init` event lists the two tools `mcp__exec-proxy__execute` and `mcp__exec-proxy__search`. The whole free check took about 3 seconds (2.5 s in the request-rules act's free check on Box 0.3.0). With the per-endpoint catalog of Part 4 it took 67.5 s.
+The `init` event lists the two tools `mcp__exec-proxy__execute` and `mcp__exec-proxy__search`. The whole free check took 1.6 seconds. With the per-endpoint catalog of Part 4 it took 40.7 s.
 
 </Expect>
 
@@ -661,7 +605,7 @@ Box now runs the code the model wrote, but inside the box, in a sandbox of its o
 </Seat>
 <Seat who="developer">
 
-The agent has the same two-tool shape as code mode: find the operation with `search`, do the work with `execute`. The proxy's tool list is 6,071 bytes, about 1,500 tokens by a bytes-divided-by-four estimate (not counted with the token counter). In the box 0.1.8 runs, the first model request of the request-rules act was 2,263 input tokens in all, system prompt included. The server is ready in seconds, not after a minute of staging.
+The agent has the same two-tool shape as code mode: find the operation with `search`, do the work with `execute`. The proxy's tool list is 6,071 bytes, about 1,500 tokens by a bytes-divided-by-four estimate (not counted with the token counter). In the box 0.1.8 runs, the first model request of the request-rules act was 2,263 input tokens in all, system prompt included. The server is ready in seconds, not after half a minute or more of staging.
 
 </Seat>
 

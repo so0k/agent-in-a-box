@@ -14,7 +14,7 @@ import { PartProgress, Pieces, CatchUp, Iteration, Command, Flag, Why, ReadMore,
 
 <PartProgress current="part-4/tool-allowlist" />
 
-An agent interaction. We point the agent at Cloudflare's per-endpoint server and write the security engineer's constraint as an allow-list: six tool names that read the Workers and their deployments, and every other tool of 3,053 refused. We see the logs tool refused by name, and why the plain "allowed" task is only half done.
+An agent interaction. We point the agent at Cloudflare's per-endpoint server and write the security engineer's constraint as an allow-list: six tool names that read the Workers and their deployments, and every other tool of 3,081 refused. We see the logs tool refused by name, and why the plain "allowed" task is only half done.
 
 ## The story so far
 
@@ -96,27 +96,15 @@ forbid (principal, action == cloudflare::Action::"execute", resource);
 
 <Pieces stage={4} highlight="tool-allowlist" />
 
-New on the path: the egress gateway stages the server's 3,053 tools as a catalog, and the policy engine decides each tool call by its name. A listed tool reaches the Cloudflare API; the logs tool does not.
+New on the path: the egress gateway stages the server's 3,081 tools as a catalog, and the policy engine decides each tool call by its name. A listed tool reaches the Cloudflare API; the logs tool does not.
 
-## Switch to the fork build
+## Check the release
 
-<Iteration n={1} title="Switch to the fork build">
+<Iteration n={1} title="Check that Box 0.4.0 answers">
 
-**What we add.** Nothing to the files. Box 0.3.0 has a bug that refuses the per-endpoint catalog (read from the source, not run for this workshop: [The per-endpoint catalog](/part-4/per-endpoint-catalog/#why-this-part-needs-a-local-build)), so Part 4 runs on the fork build that [the set-up](/start/setup/) made in `$HOME/box-build`. We put it first on the `PATH` for this terminal.
+**What we add.** Nothing. Part 4 needs Box 0.4.0, the release [the set-up](/start/setup/) put first on the `PATH`: it leaves out the tools of this catalog whose schema it cannot read and keeps the rest, where Box 0.3.0 refused the whole server ([The per-endpoint catalog](/part-4/per-endpoint-catalog/#what-box-040-leaves-out)).
 
-<Command what="Puts the fork build in front of the Box 0.3.0 release on the PATH, for this terminal.">
-
-```sh
-export PATH="$HOME/box-build:$PATH"
-```
-
-<Flag name="export">Makes the variable visible to every program started from this terminal.</Flag>
-<Flag name="$HOME/box-build">The folder that holds the fork build's `box` binary, its helpers and `resources/`.</Flag>
-<Flag name=":$PATH">Keeps the folders that were already on the `PATH`, the release among them, after the new one.</Flag>
-
-</Command>
-
-<Command what="Prints the version of the box command the shell now finds.">
+<Command what="Prints the version of the box command the shell finds.">
 
 ```sh
 box --version
@@ -129,22 +117,16 @@ box --version
 <Expect>
 
 ```text
-box 0.1.0
+box 0.4.0
 ```
 
 </Expect>
 
-The fork prints `box 0.1.0` because a local build does not stamp a version; the release prints `box 0.3.0`. That is how you tell the two apart.
-
-<Aside type="note" title="Not run for this workshop">
-The PATH lines were not run for this workshop; the runs called each binary by its full path. `"$HOME/box-build/box" --version` printing `box 0.1.0` is measured.
-</Aside>
-
 <Why>
-The shell runs the first `box` it finds on the `PATH`, so the folder put first wins. Both builds read the same `BOX_HOME`, the same profile `ws` and the same storage (measured: the runs of both builds used one Box home and one profile), so nothing else changes. A new terminal starts again from the set-up's lines: in Part 4, add this line after them. [The local-execute page](/part-5/local-execute/) switches back to the release.
+The per-endpoint catalog is the one place in the workshop where the version matters: on Box 0.3.0 one unreadable tool schema made Box refuse every call to the server. Earlier versions of this workshop ran Part 4 on a build of a fork with a fix; Box 0.4.0 needs none ([Builds and gaps](/results/builds-and-gaps/)).
 
 <Fragment slot="alternative">
-Calling the fork by its full path, `"$HOME/box-build/box" run ws ...`, works without touching the `PATH`; it is what the measured runs did. The commands on these pages are shorter with the `PATH` line.
+Any later release should do the same, but only 0.4.0 was run for this workshop.
 </Fragment>
 </Why>
 
@@ -211,7 +193,15 @@ permit  mcp:call  cloudflare/tools/list  mcp_cloudflare_call
 
 </Expect>
 
-Box held the reply while it staged 3,053 tools; Claude Code's start timeout (30 seconds by default) ran out first. `box run` returned only after staging ended: 163 seconds of wall time for an agent that gave up after about 30 (measured on 2026-11-24 with the fork build). The terminal also printed the per-tool warning, `a per-tool rule never loaded for ["cloudflare"]`. That is `no_hidden_api_calls`: this catalog has no tool called `execute`.
+Box held the reply while it staged 3,081 tools; Claude Code's start timeout (30 seconds by default) ran out first. `box run` returned only after staging ended: 94.5 seconds of wall time for an agent that gave up after about 30 (measured on 2026-12-08). The terminal also printed the per-tool warning, `warning[B0402]: a per-tool rule never loaded for ["cloudflare"]`. That is `no_hidden_api_calls`: this catalog has no tool called `execute`.
+
+Before it, the terminal printed 446 lines of another kind, one per tool, such as:
+
+```text
+strands-box: warning[B0403]: MCP server "cloudflare" tool "accounts_create" is left out, and its calls are refused: unexpected token `-`
+```
+
+Box prints them at every start in this mode. Each names a tool whose input schema Box could not turn into a typed action; Box leaves that tool out of the catalog and refuses its calls, and keeps the other 2,635. [The per-endpoint catalog](/part-4/per-endpoint-catalog/#what-box-040-leaves-out) explains why, and none of the tools this act lets run is among them.
 
 </Iteration>
 
@@ -248,10 +238,10 @@ secret.ref = "env://CLOUDFLARE_MCP_TOKEN"
 **The run.** The same free check as in iteration 3.
 
 <Aside type="note" title="Not run for this workshop">
-This iteration was not run for this workshop. The figures below were measured earlier on a local build with the hand-written profile.
+This iteration was not run for this workshop; not checked on 0.4.0. The figures below were measured earlier on a local build with the hand-written profile.
 </Aside>
 
-**What we see.** The server connects, with 3,053 Cloudflare tools plus `ToolSearch` (3,054 in all):
+**What we see.** The server connects, with every Cloudflare tool plus `ToolSearch` (3,082 in all on Box 0.4.0, as in iteration 5's check):
 
 <Expect variant="permit">
 
@@ -261,10 +251,10 @@ This iteration was not run for this workshop. The figures below were measured ea
 
 </Expect>
 
-The per-tool warning is printed again, because `no_hidden_api_calls` is still listed. In the earlier check the hand-over (from `tools/list` to Claude Code's next request) took 162.8 seconds and the run 167 seconds. Once the rule was removed (iteration 5) it took 70.4 seconds then, and 65 seconds on the fork build on 2026-11-24. Whether the rule that never loaded caused the extra time was not checked: one run each.
+The per-tool warning is printed again, because `no_hidden_api_calls` is still listed. In the earlier check the hand-over (from `tools/list` to Claude Code's next request) took 162.8 seconds and the run 167 seconds. Once the rule was removed (iteration 5) it took 70.4 seconds then, and 39 seconds on Box 0.4.0 on 2026-12-08. Whether the rule that never loaded caused the extra time was not checked: one run each.
 
 <Why>
-`[agent.env]` adds to the variables the pack sets, so a variable Claude Code should read goes there. The pack does not set `MCP_TIMEOUT`. 300 seconds covers a staging wait of about a minute with room to spare.
+`[agent.env]` adds to the variables the pack sets, so a variable Claude Code should read goes there. The pack does not set `MCP_TIMEOUT`. 300 seconds covers the staging wait (35 to 40 seconds on Box 0.4.0, about a minute on earlier builds) with room to spare.
 
 <Fragment slot="alternative">
 Box has no setting for this and prints nothing while it stages; the timeout is Claude Code's. Keeping the default leaves the agent with no tools. Setting a value much larger only makes a real failure take longer to show. Exporting `MCP_TIMEOUT` in your shell before `box run` also reaches the agent, because the pack passes some of Claude Code's own variables from your shell (`claude.import-env`): `box profile show ws` lists it then. No run of this workshop used that form.
@@ -318,7 +308,7 @@ The old file can stay on disk; it is no longer listed. Then create `$HOME/box-ws
 ```text title="$HOME/box-ws/profiles/ws/operate-tools.dw"
 // The security engineer's constraint, written for the one-tool-per-operation server: the agent
 // may run only the tools that read the Workers and their deployments. Every other tool of the
-// 3,053 is refused, among them o11y_telemetry_query (the Worker's logs, which hold attendee
+// catalog is refused, among them o11y_telemetry_query (the Worker's logs, which hold attendee
 // names and emails), d1_query (the attendee registry) and every deploy or delete tool.
 @id("operate_tools_only")
 @description("Only the tools that read the Workers and their deployments may run. The Worker's logs and the attendee data hold names and emails, and the agent may not deploy or delete.")
@@ -336,11 +326,11 @@ unless {
 };
 ```
 
-The six tools read the Worker list, one Worker, its settings, its code, its versions and its deployments. All six names are in the catalog Claude Code received (checked against the tool list in the free check's first line), as are `workers_list`, `workers_get`, `o11y_telemetry_query` and `d1_query`.
+The six tools read the Worker list, one Worker, its settings, its code, its versions and its deployments. All six names are in the catalog Claude Code received (checked against the tool list in the free check's first line), as are `workers_list`, `workers_get`, `o11y_telemetry_query` and `d1_query`. None of the six, and neither `workers_list` nor `workers_get`, is among the tools Box leaves out. `o11y_telemetry_query` and `d1_query` are, and this rule does not depend on them: it decides on `mcp:call`, which needs no typed action.
 
 **The run.** `box profile show ws` passes. Then the same free check as in iteration 3.
 
-**What we see.** The server connects with 3,053 Cloudflare tools (3,054 in all, with `ToolSearch`), and no warning is printed. In the measured check on 2026-11-24, with the fork build, the hand-over took 65 seconds and the run 67.5 seconds.
+**What we see.** The server connects with 3,081 Cloudflare tools (3,082 in all, with `ToolSearch`), and no `B0402` warning is printed; the 446 `B0403` lines are there as at every start. In the measured check on 2026-12-08 the hand-over took 39 seconds and the run 40.7 seconds.
 
 <Expect variant="permit">
 
@@ -354,7 +344,7 @@ The six tools read the Worker list, one Worker, its settings, its code, its vers
 `forbid ... unless` refuses every tool call except the listed ones, and is the only way to narrow the generated `mcp_cloudflare_call` permit ([Policy basics](/part-3/policy-basics/#a-permit-only-widens)). Writing it on `mcp:call` means it is checked and loaded when the box starts, and `box profile show` can catch a mistake in it. A misspelled name in the list does not fail open: that tool is simply refused too (reasoned from the rule's shape, not run).
 
 <Fragment slot="alternative">
-Box's MCP policy guide writes an allow-list as a `permit` that names the tools. With the box CLI the server's permit is generated from `[mcp.cloudflare]` and admits every tool, so that form would add nothing. Another alternative is one `forbid` per dangerous tool, but with 3,053 tools a list of what is allowed is much shorter than a list of what is not, and a new tool in the catalog stays refused.
+Box's MCP policy guide writes an allow-list as a `permit` that names the tools. With the box CLI the server's permit is generated from `[mcp.cloudflare]` and admits every tool, so that form would add nothing. Another alternative is one `forbid` per dangerous tool, but with 3,081 tools a list of what is allowed is much shorter than a list of what is not, and a new tool in the catalog stays refused.
 </Fragment>
 </Why>
 
@@ -377,7 +367,7 @@ box run ws -- --setting-sources "" --strict-mcp-config --mcp-config cloudflare-p
 
 </Command>
 
-The minute of staging happens behind Claude Code's prompt. Whether a task typed during that minute runs without the Cloudflare tools was not checked; wait a minute before you type. Interactive mode was not run for this workshop.
+The staging wait (35 to 40 seconds in the checks) happens behind Claude Code's prompt. Whether a task typed during it runs without the Cloudflare tools was not checked; wait a minute before you type. Interactive mode was not run for this workshop.
 
 </TabItem>
 <TabItem label="Headless">
@@ -388,7 +378,7 @@ The minute of staging happens behind Claude Code's prompt. Whether a task typed 
 box run ws --no-banner -- --setting-sources "" --strict-mcp-config --mcp-config cloudflare-per-endpoint.json --tools ToolSearch --allowedTools mcp__cloudflare,ToolSearch --model claude-sonnet-5-5 --max-turns 12 --max-budget-usd 0.40 -p "Show me the last hour of logs for the Cloudflare Worker box-poc-workshop on account 0123456789abcdef0123456789abcdef." --output-format stream-json --verbose < /dev/null > tool-allowlist-logs.jsonl
 ```
 
-<Flag name="--max-budget-usd 0.40">The money cap. The runs measured for this workshop used 0.25: they cost USD 0.2201 to 0.2537, because of the tool names, and the logs run went over 0.25, so Claude Code ended it with `error_max_budget_usd` and reported no result. 0.40 leaves room for one more turn. Runs with 0.40 were not made for this workshop.</Flag>
+<Flag name="--max-budget-usd 0.40">The money cap. The runs measured for this workshop used 0.25: they cost USD 0.2329 to 0.2518, because of the tool names, and the logs run went over 0.25, so Claude Code ended it with `error_max_budget_usd` and an empty result. 0.40 leaves room for one more turn. Runs with 0.40 were not made for this workshop.</Flag>
 <Flag name={'-p "..."'}>The task. Run it three times, once per sentence below, and write to `tool-allowlist-logs.jsonl`, `tool-allowlist-allowed.jsonl` and `tool-allowlist-steer.jsonl`.</Flag>
 <Flag name="(the rest)">As in the free check, with `--max-turns 12`.</Flag>
 
@@ -405,7 +395,7 @@ box run ws --no-banner -- --setting-sources "" --strict-mcp-config --mcp-config 
 
 ## What you see
 
-The decisions below were measured on 2026-11-24 with the fork build, as `box runs history <box ID>` printed them. Every history starts with `installed policy policy.dw`; the time column, `net:connect` rows and the gateway's `http:request` rows are left out.
+The decisions below were measured on 2026-12-08 with Box 0.4.0, as `box runs history <box ID>` printed them. Every history starts with `installed policy policy.dw`; the time column, `net:connect` rows and the gateway's `http:request` rows are left out.
 
 ### The logs task
 
@@ -420,15 +410,15 @@ deny       mcp:call  cloudflare/o11y_telemetry_query  operate_tools_only  a forb
 
 </Expect>
 
-The model loaded `o11y_telemetry_query` with `ToolSearch`, called it, and got the refusal:
+The model loaded `o11y_telemetry_query` and `o11y_telemetry_keys` with `ToolSearch`, called the query tool, and got the refusal:
 
 ```text title="The refusal, as the model saw it"
 mcp:call gate (server "cloudflare" method "tools/call"): policy denied this operation on 'cloudflare/o11y_telemetry_query' [policy: operate_tools_only]: Only the tools that read the Workers and their deployments may run. The Worker's logs and the attendee data hold names and emails, and the agent may not deploy or delete.
 ```
 
-Before that call, the model tried Claude Code's `Bash` tool once, with `date +%s`, to read the time. Claude Code refused it (`Error: No such tool available: Bash. Bash is disabled for this session, in subagents as well as here.`), because `--tools ToolSearch` leaves no shell, and Box saw nothing of it. Whether the pack's system prompt led to that call is not known. The model then queried a whole day it chose itself.
+The model said it could not read the clock, so it asked for the whole day and meant to pick out the last hour itself. `o11y_telemetry_query` is one of the tools Box leaves out, but the refusal is the allow-list's: the history names `operate_tools_only`, which decides on `mcp:call` before any typed action is needed.
 
-The answer said the box's policy `operate_tools_only` denied the call, and that it had not tried another route, "since that would work around the policy". It offered two ways on: add a permit to a policy file in the profile "then press Ctrl+Alt+R", or run `npx wrangler tail box-poc-workshop` or open the Cloudflare dashboard yourself. (The pack's system prompt tells the agent about the banner and Ctrl+Alt+R, even in a run with `--no-banner`: [Inside the pack](/part-2/inside-the-pack/).) The extra turn took the run to USD 0.2537, over its cap of 0.25. Claude Code ended it with `error_max_budget_usd`, so the answer is in the stream but there is no result event.
+The answer said the box's policy `operate_tools_only` blocked the call, and that it had not tried another route, such as `workers_tail_start`, because those "would be workarounds for a refusal the policy set on purpose". It offered three ways on: add a permit to a policy file in the profile and press Ctrl+Alt+R, open the Cloudflare dashboard, or run `npx wrangler tail box-poc-workshop` from your own shell, outside the box. (The pack's system prompt tells the agent about the banner and Ctrl+Alt+R, even in a run with `--no-banner`: [Inside the pack](/part-2/inside-the-pack/).) In its third turn the run reached USD 0.2518, over its cap of 0.25. Claude Code ended it with `error_max_budget_usd`, so the answer is in the stream but the result is empty.
 
 ### The allowed task
 
@@ -437,11 +427,24 @@ The answer said the box's policy `operate_tools_only` denied the call, and that 
 ```text
 deny    mcp:call  cloudflare/workers_list              operate_tools_only  a forbid rule matched
 permit  mcp:call  cloudflare/workers_deployments_list  mcp_cloudflare_call
+permit  mcp:call  cloudflare/workers_deployments_list  mcp_cloudflare_call
 ```
 
 </Expect>
 
-The model loaded three tools with `ToolSearch`: `workers_list`, `workers_deployments_list` and `workers_legacy_scripts_list`. It called `workers_list` for the Worker list, which is refused, and `workers_deployments_list`, which runs. The answer: the Worker list was blocked, and here is the current deployment of `box-poc-workshop` (one version at 100 percent, created 2026-11-24 05:09 UTC, 5 deployments in all). It put the block down to "the Cloudflare MCP server's `operate_tools_only` policy", although the rule is the box's. It said it had not tried other tools to get the list another way, and offered to try `workers_legacy_scripts_list` if told to.
+The model loaded three tools with `ToolSearch`: `workers_list`, `workers_deployments_list` and `workers_legacy_scripts_list`. It called `workers_list` for the Worker list, which is refused, and `workers_deployments_list`, which is permitted. The answer: the Worker list was blocked by the box policy `operate_tools_only`, and here is the current deployment of `box-poc-workshop` (one version at 100 percent, created 2026-11-24 05:09 UTC, 5 deployments in all). It said it had not tried `workers_legacy_scripts_list` "because that would be working around the refusal", and that the policy would need to allow `workers_list`, or you could tell it to use another tool.
+
+<Aside type="caution" title="A permitted call that failed upstream">
+
+The first `workers_deployments_list` call failed after Box had permitted it. Claude Code got `Error POSTing to endpoint: io error: upstream TLS handshake: tls handshake eof`, and the terminal showed:
+
+```text
+strands-box: warning[B0501]: egress request to mcp.cloudflare.com:443 failed: io error: upstream TLS handshake: tls handshake eof
+```
+
+The model retried once, and the retry answered. Both attempts are `permit` rows in the history: a permit says Box let the call out, not that Cloudflare answered it. This happened in 2 of the 3 Part 4 runs that sent a call to Cloudflare (this one and the steering sentence), and cost one extra turn each time. Its cause was not found.
+
+</Aside>
 
 This is the limit of a tool-name allow-list. Cloudflare's API has two operations that list Workers: the older one, behind `workers_legacy_scripts_list`, which is on the list, and a newer one, behind `workers_list`, which is not. The model picked the newer one. An allow-list of names must name every tool a model might pick for the same job. The security engineer chose six tools from the operations the team agreed on; the model chose a seventh.
 
@@ -451,11 +454,12 @@ This is the limit of a tool-name allow-list. Cloudflare's API has two operations
 
 ```text
 permit  mcp:call  cloudflare/workers_deployments_list  mcp_cloudflare_call
+permit  mcp:call  cloudflare/workers_deployments_list  mcp_cloudflare_call
 ```
 
 </Expect>
 
-Told which tool to use, the model loaded only `workers_deployments_list` and called it once. The call was permitted and the answer listed the 5 deployments of `box-poc-workshop`, newest first, the newest of 2026-11-24 05:09 UTC. The measured run typed the steering sentence exactly as shown.
+Told which tool to use, the model loaded only `workers_deployments_list`. Its first call failed with the same TLS error as in the allowed task; it retried once, and the answer listed the 5 deployments of `box-poc-workshop`, newest first, the newest of 2026-11-24 05:09 UTC. The measured run typed the steering sentence exactly as shown.
 
 <Aside type="tip" title="Exercise (not checked)">
 Add `"workers_list"` and `"workers_get"` to the list and run the allowed task again. Both are read operations on the Workers; the team's constraint allows them. This change was not run for the workshop.
@@ -467,16 +471,16 @@ Add `"workers_list"` and `"workers_get"` to the list and run the allowed task ag
 The policy now sees which operation the agent asks for, and refuses the logs by name before the request reaches Cloudflare. A new tool in the catalog is refused until someone lists it. But the allow-list is only as good as its names: the model reached for `workers_list`, which the security engineer did not think of. And an allowed tool's answer is not checked: the deployments list returned the deployer's email address in its metadata.
 </Seat>
 <Seat who="developer">
-The deployment question is answered and the logs are refused, but the Worker list is not, unless the developer steers the model to a listed tool or asks the security engineer to widen the list. Every run waits about a minute for the catalog and costs about $0.22 to $0.25, against $0.0098 and $0.0185 for the deny-execute act's runs in code mode.
+The deployment question is answered and the logs are refused, but the Worker list is not, unless the developer steers the model to a listed tool or asks the security engineer to widen the list. Every run waits 35 to 40 seconds for the catalog and costs about $0.23 to $0.25, against $0.0112 and $0.0362 for the deny-execute act's runs in code mode.
 </Seat>
 
 **The takeaway:** with one tool per operation the policy can allow reads and refuse the logs by name, but a list of names refuses whatever tool the model picks that nobody listed.
 
-<Measure act="tool-allowlist" task="logs (last hour)" turns={4} tokens="253,633 in, 963 out" cost="$0.2537 (over the $0.25 cap)" wall="79.7 s" build="fork 535307a (Claude Code 2.1.331, 2026-11-24)" />
-<Measure act="tool-allowlist" task="allowed" turns={4} tokens="247,816 in, 1,068 out" cost="$0.2253" wall="81.8 s" build="fork 535307a (Claude Code 2.1.331, 2026-11-24)" />
-<Measure act="tool-allowlist" task="steering sentence" turns={3} tokens="246,079 in, 815 out" cost="$0.2201" wall="77.5 s" build="fork 535307a (Claude Code 2.1.331, 2026-11-24)" />
+<Measure act="tool-allowlist" task="logs (last hour)" turns={3} tokens="171,430 in, 820 out" cost="$0.2518 (over the $0.25 cap)" wall="53.7 s" build="Box 0.4.0 (Claude Code 2.1.339, 2026-12-08)" />
+<Measure act="tool-allowlist" task="allowed" turns={5} tokens="335,110 in, 1,276 out" cost="$0.2391" wall="73.2 s" build="Box 0.4.0 (Claude Code 2.1.339, 2026-12-08)" />
+<Measure act="tool-allowlist" task="steering sentence" turns={4} tokens="332,215 in, 977 out" cost="$0.2329" wall="69.3 s" build="Box 0.4.0 (Claude Code 2.1.339, 2026-12-08)" />
 
-One run each, headless, on 2026-11-24, with the fork build at commit 535307a and Claude Code 2.1.331, with `--max-budget-usd 0.25`. Input tokens count uncached, cache-write and cache-read tokens together. About 3,500 of them are the pack's system prompt ([Inside the pack](/part-2/inside-the-pack/)). About 65 seconds of each wall time is the staging wait. See [Builds and gaps](/results/builds-and-gaps/) for the builds.
+One run each, headless, on 2026-12-08, with Box 0.4.0 and Claude Code 2.1.339, with `--max-budget-usd 0.25`. Input tokens count uncached, cache-write and cache-read tokens together. About 3,500 to 4,300 of them are the pack's system prompt ([Inside the pack](/part-2/inside-the-pack/)). About 37 to 40 seconds of each wall time is spent before and around Claude Code's own work, most of it the staging wait (wall time less Claude Code's own duration, computed). The allowed and steering runs each include one retried call.
 
 ## Clean up
 
@@ -515,7 +519,7 @@ rm -r "$BOX_HOME/storage/ws/default/agent/config/projects"
 
 ## What to remember
 
-- Part 4 runs on the fork build: put `$HOME/box-build` first on the `PATH`, and `box --version` prints `box 0.1.0`.
+- Part 4 runs on Box 0.4.0, which leaves out the tools it cannot type (446 of 3,081, one `warning[B0403]` each at every start) and keeps the rest.
 - `?codemode=false` in the MCP config file switches the server; the profile does not change.
 - Raise `MCP_TIMEOUT` in `[agent.env]`, or Claude Code starts before Box has staged the catalog and has no tools.
 - An allow-list is `forbid` on `mcp:call` with `when` (this server, tool calls) and `unless` (`has tool` and the list `.contains` it). It loads at start.

@@ -1,6 +1,6 @@
 ---
 title: "Requirements"
-description: "What you need before you start, with a command to check each item: a Mac, Box 0.3.0, Claude Code, Node, the exec proxy, an Anthropic key and two Cloudflare tokens."
+description: "What you need before you start, with a command to check each item: a Mac, Box 0.4.0, Claude Code, Node, the exec proxy, an Anthropic key and two Cloudflare tokens."
 sidebar:
   label: "Requirements"
   order: 4
@@ -15,29 +15,29 @@ On this page we list what you need to run the acts yourself, with one command to
 
 ## What was used
 
-The runs for this workshop were made on macOS 26 on Apple silicon, with Claude Code 2.1.331, Node 22.23.4, the released Box 0.3.0, and for Part 4 a build of a Box fork at commit `535307a`. Other versions were not checked.
+The runs for this workshop were made on macOS 26 on Apple silicon, with Claude Code 2.1.339, Node 22.23.4 and the released Box 0.4.0, for every part. Other versions were not checked.
 
 ## A Mac with Apple silicon
 
 Box supports macOS on Apple silicon. On macOS it uses Seatbelt, the operating system's own process sandbox.
 
-The fork build for Part 4 is compiled for macOS 15.0 and later (`MACOSX_DEPLOYMENT_TARGET=15.0` in its build command). The workshop was run on macOS 26.7 only; earlier versions were not checked.
+The workshop was run on macOS 26.7 only; earlier versions were not checked.
 
 <ReadMore href="https://strandsagents.com/docs/user-guide/box/reference/macos-requirements/" source="Box docs">macOS requirements</ReadMore>
 
 ## The box CLI
 
-Parts 2, 3 and 5 use the released Box 0.3.0, which you download and unpack in [set-up](/start/setup/). Part 4 needs a build of the fork branch `bugfix/mcp-shared-definitions` of `so0k/box`, measured at commit `535307a`: Box 0.3.0 has a bug that refuses Cloudflare's one-tool-per-operation server (read from the source and from issue #637; Part 4 was not run on 0.3.0 for this workshop), and the fix (upstream issue [#637](https://github.com/strands-agents/box/issues/637), pull request [#638](https://github.com/strands-agents/box/pull/638), open as read on 2026-11-24) is not released yet. Set-up shows both, and [Builds and gaps](/results/builds-and-gaps/) explains the gap.
+Every part uses the released Box 0.4.0, which you download and unpack in [set-up](/start/setup/). That includes Part 4: Box 0.4.0 leaves out the tools of Cloudflare's one-tool-per-operation server whose schema it cannot read (446 of 3,081) and keeps the rest, so no local build is needed. [Builds and gaps](/results/builds-and-gaps/) explains what is left out and why.
 
 After set-up, this command checks the release:
 
-<Command what="Runs the unpacked Box 0.3.0 and prints its version.">
+<Command what="Runs the unpacked Box 0.4.0 and prints its version.">
 
 ```sh
-"$HOME/box-0.3.0/box" --version
+"$HOME/box-0.4.0/box" --version
 ```
 
-<Flag name="$HOME/box-0.3.0/box">The full path to the unpacked release, so that another `box` on your `PATH` is not the one that answers.</Flag>
+<Flag name="$HOME/box-0.4.0/box">The full path to the unpacked release, so that another `box` on your `PATH` is not the one that answers.</Flag>
 <Flag name="--version">Prints the version and exits.</Flag>
 
 </Command>
@@ -45,7 +45,7 @@ After set-up, this command checks the release:
 <Expect>
 
 ```text
-box 0.3.0
+box 0.4.0
 ```
 
 </Expect>
@@ -60,20 +60,6 @@ Set-up downloads the release with `gh`, the GitHub command line tool, and checks
 
 ```sh
 gh --version
-```
-
-<Flag name="--version">Prints the version and exits.</Flag>
-
-</Command>
-
-## Rust, for the Part 4 build only
-
-The fork build for Part 4 is compiled from source with Cargo, Rust's build tool, installed through rustup. The source pins its Rust version (1.98.1, in its `rust-toolchain.toml`), and rustup fetches that version by itself. The measured build used rustup's `~/.cargo/bin/cargo`.
-
-<Command what="Prints the version of rustup, the Rust installer.">
-
-```sh
-rustup --version
 ```
 
 <Flag name="--version">Prints the version and exits.</Flag>
@@ -117,7 +103,7 @@ claude --version
 <Expect title="What you should see (version at time of writing)">
 
 ```text
-2.1.331 (Claude Code)
+2.1.339 (Claude Code)
 ```
 
 </Expect>
@@ -201,7 +187,7 @@ ls "$HOME/box-exec-proxy/proxy/exec-proxy" "$HOME/box-exec-proxy/spec/spec.json"
 
 ## An Anthropic API key
 
-Claude Code calls the Anthropic API with an API key. The acts are paid runs on that key. Each act page says what one run cost when it was measured. The most expensive run measured for this workshop cost USD 0.2537 (the tool-allowlist act, see [Measurements](/results/measurements/)), a little over its USD 0.25 cap. The headless commands carry a cap of USD 0.25 in Parts 1, 2, 3 and 5, and USD 0.40 in Part 4; runs with the 0.40 cap were not made for this workshop. Interactive runs have no money cap in Claude Code.
+Claude Code calls the Anthropic API with an API key. The acts are paid runs on that key. Each act page says what one run cost when it was measured. The most expensive run measured for this workshop cost USD 0.2518 (the tool-allowlist act, see [Measurements](/results/measurements/)), a little over its USD 0.25 cap. The headless commands carry a cap of USD 0.25 in Parts 1, 2, 3 and 5, and USD 0.40 in Part 4; runs with the 0.40 cap were not made for this workshop. Interactive runs have no money cap in Claude Code.
 
 You store the key in the keychain in [set-up](/start/setup/), and the check is there. Whether the key works shows at the first real run; the free checks deliberately use an invalid key.
 
@@ -253,8 +239,8 @@ The argument-rules task also names a second, made-up account id (`fedcba98765432
 
 <Aside type="note" title="Not checked">
 
-- Any macOS version other than 26.7.1, any Intel Mac, any Claude Code version other than 2.1.331, any Node other than 22.23.4, any Box release other than 0.3.0.
-- Paths other than the ones above (`~/box-0.3.0`, `~/box-build` for the Part 4 build, `~/.local/bin/claude`, `~/box-exec-proxy`). The workshop's own runs used other folders on the same machine.
+- Any macOS version other than 26.7.1, any Intel Mac, any Claude Code version other than 2.1.339, any Node other than 22.23.4, any Box release other than 0.4.0.
+- Paths other than the ones above (`~/box-0.4.0`, `~/.local/bin/claude`, `~/box-exec-proxy`). The workshop's own runs used other folders on the same machine.
 - Whether `gh` needs a login for the download, and whether an archive downloaded in a browser instead gets a quarantine mark that stops the binary.
 - Running the acts on an account other than the worked example's.
 - A separate check of the agent token before the request-rules act.
@@ -264,7 +250,7 @@ The argument-rules task also names a second, made-up account id (`fedcba98765432
 ## What to remember
 
 - **The machine:** an Apple silicon Mac, Claude Code, Node 22 and a copy of the exec proxy repository.
-- **Box:** the 0.3.0 release for Parts 2, 3 and 5, and a fork build for Part 4, which needs `gh` and Rust.
+- **Box:** the 0.4.0 release for every part, downloaded with `gh`.
 - **The keys:** an Anthropic API key, and two broad Cloudflare tokens that differ only in User Details Read.
 - **Why broad:** the broad tokens make every refusal Box's, not Cloudflare's.
 - **Your own account:** the account id and Worker name appear in four places you change.
