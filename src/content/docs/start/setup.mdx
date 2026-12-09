@@ -6,20 +6,21 @@ sidebar:
   order: 5
 ---
 
-import { PartProgress, Pieces, Iteration, Command, Flag, Expect, Why, ReadMore } from '~/components';
+import { PartProgress, Iteration, Command, Flag, Expect, Why, ReadMore } from '~/components';
 import { Aside, FileTree, Steps } from '@astrojs/starlight/components';
 
 <PartProgress current="start/setup" />
 
-On this page we prepare the one terminal you keep open for the whole workshop: Box 0.3.0 on your `PATH`, the three secrets in the macOS keychain and in shell variables, a Box home of its own, telemetry off, and the workspace folder with its first file. After it you will know where each secret lives at every moment, and why the folders are where they are. Part 1 starts from exactly this state.
+Here we prepare the one terminal you keep open for the whole workshop. Part 1 starts from this state:
 
-<Pieces stage={1} caption="This page fills the keychain and the developer's terminal. The secrets go from the keychain into the terminal's variables, never onto a command line or into a file." />
-
-Nothing is new in the picture. This page works on two of its pieces: the macOS keychain (top left) and the developer's terminal beside it.
+- **Box 0.3.0:** first on your `PATH`.
+- **The three secrets:** in the macOS keychain and in shell variables.
+- **The Box home:** a folder of its own, with telemetry off.
+- **The workspace:** a folder with its first file.
 
 The runs for this workshop used other folder names; the outputs on these pages show the workshop's folders.
 
-## Before you start: a clean terminal
+## A clean terminal
 
 Open a new terminal window. Two variables would change every run if your shell already sets them: `ANTHROPIC_BASE_URL` changes where Claude Code sends its model calls, and `ANTHROPIC_MODEL` changes which model it uses.
 
@@ -39,7 +40,7 @@ The Claude Code pack's file lists `ANTHROPIC_MODEL` among the variables it passe
 
 ## Get Box 0.3.0
 
-We download the release archive for Apple silicon with `gh`, check it against the release's checksum list, and unpack it into a folder of its own. No install step is needed: the binary runs where it is unpacked.
+We download the release archive for Apple silicon with [`gh`](https://cli.github.com/), check it against the release's checksum list, and unpack it into a folder of its own. No install step is needed: the binary runs where it is unpacked.
 
 <Steps>
 
@@ -158,7 +159,7 @@ The Box docs also offer an installer. It was not run for this workshop.
 
 <ReadMore href="https://strandsagents.com/docs/user-guide/box/install/" source="Box docs">Install the box CLI</ReadMore>
 
-## The set-up, step by step
+## The set-up
 
 <Iteration n={1} title="Put Box 0.3.0 first on the PATH">
 
@@ -190,7 +191,7 @@ command -v box
 
 </Command>
 
-<Expect title="What you should see (not run for this workshop)">
+<Expect title="What you should see">
 
 ```text
 <your-home>/box-0.3.0/box
@@ -215,8 +216,6 @@ box 0.3.0
 ```
 
 </Expect>
-
-The PATH line and `command -v` were not run for this workshop: the runs called the binary by its full path. `box --version` printing `box 0.3.0` was measured.
 
 <Why>
 

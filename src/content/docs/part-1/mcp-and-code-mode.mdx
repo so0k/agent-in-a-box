@@ -9,23 +9,24 @@ sidebar:
     class: "aib-badge aib-badge-concept"
 ---
 
+import { Steps } from '@astrojs/starlight/components';
 import { PartProgress, Pieces, Seat, BarChart, ReadMore } from '~/components';
 
 <PartProgress current="part-1/mcp-and-code-mode" />
 
-After this page you will know how Claude Code reaches Cloudflare: through an MCP server, and on that server through two tools called `search` and `execute`. The story needs this first, because every later part changes one thing about this path, and the most important fact about it is where the API call actually happens.
+Here we follow how Claude Code reaches Cloudflare: through an MCP server, and on that server through two tools called `search` and `execute`. This path is what we change, pay close attention to where the API call actually happens.
 
 <Pieces stage={1} />
 
-This is the set-up with no sandbox. The developer's terminal starts Claude Code, Claude Code talks to the Anthropic API for the model and to Cloudflare's MCP server for the account, and the server talks to the Cloudflare API, behind which the sample app runs. Nothing on this picture decides anything on behalf of the security engineer.
+This is the set-up with no sandbox. Claude Code talks to the Anthropic API for the model and to Cloudflare's MCP server for the account, and the server talks to the Cloudflare API. Nothing on this picture applies a policy for the security engineer.
 
 ## What an MCP server is
 
-The Model Context Protocol (MCP) is an open protocol that lets an agent use tools that someone else provides. An **MCP server** is a program, local or remote, that offers a list of tools. An **MCP client**, here Claude Code, connects to it, asks for the list (the `tools/list` request) and calls a tool by name with arguments (the `tools/call` request).
+The [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) is an open protocol that lets an agent use tools that someone else provides. An **MCP server** is a program, local or remote, that offers a list of tools. An **MCP client**, here Claude Code, connects to it, asks for the list (the `tools/list` request) and calls a tool by name with arguments (the `tools/call` request).
 
 Each tool in the list has a name, a description written for the model, and a JSON schema for its arguments. Claude Code puts these definitions into its requests to the model, so the model knows what it can call. That is the cost to remember: every tool definition the client sends is input tokens, on every model request.
 
-A server can run on your own machine and speak over its standard input and output (a "stdio" server), or run somewhere else and speak over HTTP (a "remote" server). Cloudflare's server is remote. The workshop meets a local one in Part 5.
+A server can run on your own machine and speak over its standard input and output (a "stdio" server), or run somewhere else and speak over HTTP (a "remote" server). Cloudflare's server is remote. The workshop explores running a local server in Part 5.
 
 ## Cloudflare's MCP server
 
@@ -42,9 +43,9 @@ The server can present the same API in two ways:
 
 ## The design of code mode
 
-### Why two tools instead of one per operation
+### A fixed pair of tools
 
-The Cloudflare API is large. Cloudflare's own post on the design says the API has over 2,500 endpoints, and that one tool per endpoint would take far too much of the model's context. So instead of a tool per operation, code mode offers a fixed pair of tools whose size does not grow with the API. The post gives "around 1,000 tokens" for the whole API. What was measured here for the four-tool list is 3,510 tokens of definitions (Anthropic's `count_tokens` endpoint, 2026-11-14), still a fixed and small number.
+The Cloudflare API is large. Cloudflare's own [post on the design](https://blog.cloudflare.com/code-mode-mcp/) says the API has over 2,500 endpoints, and that one tool per endpoint would take far too much of the model's context. So instead of a tool per operation, code mode offers a fixed pair of tools whose size does not grow with the API. The post gives "around 1,000 tokens" for the whole API. What was measured here for the four-tool list is 3,510 tokens of definitions (Anthropic's `count_tokens` endpoint, 2026-11-14), still a fixed and small number.
 
 The idea is not Cloudflare's alone. Some servers call the same tool `execute_script`. In this workshop the tool is called `execute`, as Cloudflare names it.
 
@@ -52,13 +53,17 @@ The idea is not Cloudflare's alone. Some servers call the same tool `execute_scr
 
 The agent works in three steps:
 
+<Steps>
+
 1. **Search the API description.** `search` takes a JavaScript function. The server runs it with `spec` in scope: Cloudflare's OpenAPI description, with every path and method. The function filters it, for example for every path tagged `workers`, and returns only what it found. The full description never enters the model's context.
 2. **Write a script.** From what it found, the model writes a second JavaScript function that calls `cloudflare.request({ method, path, query, body })` once or several times: list the Workers, then read one Worker's deployments, then summarise.
 3. **Run it.** `execute` takes that function and runs it. The result of the function comes back as the tool's result.
 
-The arguments of both tools are the same shape: a string called `code`. The tool schemas of the local exec proxy in Part 5 are copied from Cloudflare's, so you will meet exactly these names and arguments again.
+</Steps>
 
-### What it saves, measured
+The arguments of both tools are the same shape: a string called `code`. The tool schemas of the local exec proxy in Part 5 are copied from Cloudflare's, so we meet these names and arguments again.
+
+### What it saves
 
 The numbers below are from one run per cell, model `claude-sonnet-5-5` (all runs are listed on [Measurements](/results/measurements/)). Both runs are the allowed task: list the Workers and summarise the deployment of `box-poc-workshop`. The code mode run is the token-scope act, which you run next, without a box. The per-endpoint run is the tool-allowlist act from Part 4, shown here only to compare. The costs are from 2026-11-24, Claude Code 2.1.331: the token-scope act with no box, and the tool-allowlist act on the fork build at commit 535307a, which accepted the catalog: the allow-list refused `workers_list`, and the deployment part was answered. The first requests are from earlier runs on 2026-11-14 (Claude Code 2.1.325; the per-endpoint one on the installed box 0.1.8), and were not measured again.
 
@@ -90,13 +95,13 @@ The sizes of the tool lists themselves, without a model run:
 | Code mode | 4 | 9,831 | 3,510 |
 | Per-endpoint, measured on the list of 2026-11-14 | 11 fewer than today's 3,053 | 6,425,434 | 2,382,210 (the names alone: 75,349) |
 
-The per-endpoint figures were measured on the list of 2026-11-14, which had 11 tools fewer; the catalog has 3,053 today, and its tokens were not measured again. Two cautions on the token-scope act numbers. The token-scope act runs with `--tools ""`, which also removes Claude Code's tool search, so all definitions go into each request; with four tools that makes a difference of a few hundred tokens (the author's measurement notes, not published). And the comparison is one run per cell, not an average.
+The per-endpoint figures were measured on the list of 2026-11-14, which had 11 tools fewer; the catalog has 3,053 today, and its tokens were not measured again. Two cautions on the token-scope act numbers. The token-scope act runs with `--tools ""`, which also removes Claude Code's tool search, so all definitions go into each request; with four tools that makes a difference of a few hundred tokens (measured, not published). And the comparison is one run per cell, not an average.
 
 ## Where the API call happens
 
 This is the fact the rest of the workshop turns on. Both tools run **on Cloudflare's side**. Cloudflare's post says the generated code runs inside a Dynamic Worker isolate, "a lightweight V8 sandbox with no file system", on their servers. So when the agent calls `execute`, what leaves the developer's machine is one MCP request with a script in it. The request to `api.cloudflare.com` that reads the Worker's logs is made by Cloudflare's server, with the token it was given, out of sight of the developer's machine.
 
-On this page's picture that is the line from the Cloudflare MCP server to the Cloudflare API. Whatever sits around Claude Code later, a sandbox, a gateway, a policy, can see the `execute` call. It cannot see what the script did after it left.
+On the picture that is the line from the Cloudflare MCP server to the Cloudflare API. Whatever sits around Claude Code later, a sandbox, a gateway, a policy, can see the `execute` call. It cannot see what the script did after it left.
 
 <Seat who="security">
 

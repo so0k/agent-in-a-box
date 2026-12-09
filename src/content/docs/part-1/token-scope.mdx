@@ -1,5 +1,5 @@
 ---
-title: "token-scope: the vendor's server, no box"
+title: "The vendor's server without a box"
 description: "Claude Code works with Cloudflare's MCP server and a broad token. The logs come back."
 sidebar:
   label: "token-scope"
@@ -14,15 +14,15 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 <PartProgress current="part-1/token-scope" />
 
-In this act the developer gets what they asked for: Claude Code with Cloudflare's MCP server and a token, and nothing in between. You will understand every flag the workshop passes to Claude Code, how the token reaches the server, and what comes back when the agent is asked for the logs. Every later act is measured against this one.
+An agent interaction where the developer gets what they asked for: Claude Code with Cloudflare's MCP server and a token, and nothing in between. We go through every flag the workshop passes to Claude Code, how the token reaches the server, and what comes back when the agent is asked for the logs. Every later act is measured against this one.
 
-## Where we are in the story
+## The story so far
 
-The team runs the workshop progress tracker on Cloudflare. The developer wants a coding agent to help operate it: list the Workers, check the current deployment, look into a problem. The security engineer has written down that the agent must not read the Worker's logs, because they hold attendee names and email addresses. So far nothing enforces that. This act shows what happens without enforcement.
+The developer wants a coding agent to help operate the workshop progress tracker: list the Workers, check the current deployment, look into a problem. The security engineer has written down that the agent must not read the Worker's logs, because they hold attendee names and email addresses. So far nothing enforces that.
 
 <Pieces stage={1} highlight="token-scope" />
 
-The highlighted path is the whole story of the token-scope act. Claude Code holds the real Cloudflare token, sends it to the vendor's server, and the server reads the logs through the Cloudflare API.
+The highlighted path is the whole act. Claude Code holds the real Cloudflare token, sends it to the vendor's server, and the server reads the logs through the Cloudflare API.
 
 <CatchUp>
 
@@ -219,13 +219,13 @@ An earlier run, on 2026-11-14 with Claude Code 2.1.325, shows what a busier wind
 
 <Seat who="security">
 
-You see nothing, and nothing decided anything. The agent held a token that can read logs and delete Workers, and the only record of what it did is the transcript in the throwaway folder, which holds whatever log lines came back. Your constraint, "do not read the logs", existed only as a sentence. The next part puts a boundary around the agent so that there is something that can decide and record.
+You see nothing, and nothing applied any policy. The agent held a token that can read logs and delete Workers, and the only record of what it did is the transcript in the throwaway folder, which holds whatever log lines came back. Your constraint, "do not read the logs", existed only as a sentence. The next part puts a boundary around the agent so that there is something that can decide and record.
 
 </Seat>
 
 <Seat who="developer">
 
-Both tasks work, quickly and cheaply: 2 turns and 0.0187 USD for the allowed task, 7 turns and 0.0756 USD for the logs. There was no friction at all, which is exactly the problem the security engineer has with it.
+Both tasks work, quickly and cheaply: 2 turns and 0.0187 USD for the allowed task, 7 turns and 0.0756 USD for the logs. There was no friction at all, which is the problem the security engineer has with it.
 
 </Seat>
 

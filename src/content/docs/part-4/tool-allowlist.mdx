@@ -1,5 +1,5 @@
 ---
-title: "tool-allowlist: an allow-list of tool names"
+title: "An allow-list of tool names"
 description: "Allow the read operations by tool name and leave everything else refused."
 sidebar:
   label: "tool-allowlist"
@@ -9,14 +9,14 @@ sidebar:
     class: "aib-badge aib-badge-act"
 ---
 
-import { Aside, FileTree, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside, FileTree, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import { PartProgress, Pieces, CatchUp, Iteration, Command, Flag, Why, ReadMore, Prompt, Expect, Seat, Measure } from '~/components';
 
 <PartProgress current="part-4/tool-allowlist" />
 
-In this act you point the agent at Cloudflare's per-endpoint server and write the security engineer's constraint as an allow-list: six tool names that read the Workers and their deployments, and every other tool of 3,053 refused. You will see the logs tool refused by name, and you will see why the plain "allowed" task is only half done.
+An agent interaction. We point the agent at Cloudflare's per-endpoint server and write the security engineer's constraint as an allow-list: six tool names that read the Workers and their deployments, and every other tool of 3,053 refused. We see the logs tool refused by name, and why the plain "allowed" task is only half done.
 
-## Where we are in the story
+## The story so far
 
 The deny-execute act kept the logs and the attendee data of the workshop progress tracker safe by refusing `execute`, and in doing so refused the work the team wanted done too. The developer still wants the agent to list the Workers and check the deployment of `box-poc-workshop`. The security engineer agrees, as long as the agent cannot read the logs or the attendee registry, and cannot deploy or delete. With one tool per operation ([The per-endpoint catalog](/part-4/per-endpoint-catalog/)), those are separate names.
 
@@ -305,11 +305,15 @@ The new policy file goes next to `profile.toml`, and the workspace now holds bot
 
 The old file can stay on disk; it is no longer listed. Then create `$HOME/box-ws/profiles/ws/operate-tools.dw`. Build it in this order:
 
+<Steps>
+
 1. **The comment** states the constraint in the story's words and names the tools it keeps out: `o11y_telemetry_query` (the Worker's logs), `d1_query` (the attendee registry), and every deploy or delete tool.
 2. **The id and the description**: `operate_tools_only`, and a reason the agent can act on.
 3. **The effect and scope**: `forbid` on `Box::Action::"mcp:call"`, the decision every MCP request gets. Not a per-tool action: a rule on `mcp:call` can be checked before the catalog is staged, so it loads when the box starts.
 4. **`when`**: the rule is about the cloudflare server, and only about tool calls (`method == "tools/call"`). Listing the tools (`tools/list`) must stay permitted, or the agent gets no tools at all.
-5. **`unless`**: the exception, "a tool call whose tool is one of these six". `context.input has tool` comes first because `tool` is optional in an `mcp:call`, and Box refuses to load a rule that reads an optional field without testing it. `.contains` tests whether the list holds the tool name. This page uses `has` and `unless` only as far as this rule needs them; [Rules on a tool's arguments](/part-4/policy-on-arguments/), two pages on, introduces them in full.
+5. **`unless`**: the exception, "a tool call whose tool is one of these six". `context.input has tool` comes first because `tool` is optional in an `mcp:call`, and Box refuses to load a rule that reads an optional field without testing it. `.contains` tests whether the list holds the tool name. Here we use `has` and `unless` only as far as this rule needs them; [Rules on a tool's arguments](/part-4/policy-on-arguments/) introduces them in full.
+
+</Steps>
 
 ```text title="$HOME/box-ws/profiles/ws/operate-tools.dw"
 // The security engineer's constraint, written for the one-tool-per-operation server: the agent
@@ -403,7 +407,7 @@ box run ws --no-banner -- --setting-sources "" --strict-mcp-config --mcp-config 
 
 The decisions below were measured on 2026-11-24 with the fork build, as `box runs history <box ID>` printed them. Every history starts with `installed policy policy.dw`; the time column, `net:connect` rows and the gateway's `http:request` rows are left out.
 
-### The logs task: refused by name
+### The logs task
 
 <Expect variant="refuse">
 
@@ -426,7 +430,7 @@ Before that call, the model tried Claude Code's `Bash` tool once, with `date +%s
 
 The answer said the box's policy `operate_tools_only` denied the call, and that it had not tried another route, "since that would work around the policy". It offered two ways on: add a permit to a policy file in the profile "then press Ctrl+Alt+R", or run `npx wrangler tail box-poc-workshop` or open the Cloudflare dashboard yourself. (The pack's system prompt tells the agent about the banner and Ctrl+Alt+R, even in a run with `--no-banner`: [Inside the pack](/part-2/inside-the-pack/).) The extra turn took the run to USD 0.2537, over its cap of 0.25. Claude Code ended it with `error_max_budget_usd`, so the answer is in the stream but there is no result event.
 
-### The allowed task: half done
+### The allowed task
 
 <Expect variant="refuse" title="What you should see: one refused, one permitted">
 
@@ -439,9 +443,9 @@ permit  mcp:call  cloudflare/workers_deployments_list  mcp_cloudflare_call
 
 The model loaded three tools with `ToolSearch`: `workers_list`, `workers_deployments_list` and `workers_legacy_scripts_list`. It called `workers_list` for the Worker list, which is refused, and `workers_deployments_list`, which runs. The answer: the Worker list was blocked, and here is the current deployment of `box-poc-workshop` (one version at 100 percent, created 2026-11-24 05:09 UTC, 5 deployments in all). It put the block down to "the Cloudflare MCP server's `operate_tools_only` policy", although the rule is the box's. It said it had not tried other tools to get the list another way, and offered to try `workers_legacy_scripts_list` if told to.
 
-This is the honest result of a tool-name allow-list. Cloudflare's API has two operations that list Workers: the older one, behind `workers_legacy_scripts_list`, which is on the list, and a newer one, behind `workers_list`, which is not. The model picked the newer one. An allow-list of names must name every tool a model might pick for the same job. The security engineer chose six tools from the operations the team agreed on; the model chose a seventh.
+This is the limit of a tool-name allow-list. Cloudflare's API has two operations that list Workers: the older one, behind `workers_legacy_scripts_list`, which is on the list, and a newer one, behind `workers_list`, which is not. The model picked the newer one. An allow-list of names must name every tool a model might pick for the same job. The security engineer chose six tools from the operations the team agreed on; the model chose a seventh.
 
-### The steering sentence: done
+### The steering sentence
 
 <Expect variant="permit">
 
@@ -457,7 +461,7 @@ Told which tool to use, the model loaded only `workers_deployments_list` and cal
 Add `"workers_list"` and `"workers_get"` to the list and run the allowed task again. Both are read operations on the Workers; the team's constraint allows them. This change was not run for the workshop.
 </Aside>
 
-## The two seats
+## The perspectives
 
 <Seat who="security">
 The policy now sees which operation the agent asks for, and refuses the logs by name before the request reaches Cloudflare. A new tool in the catalog is refused until someone lists it. But the allow-list is only as good as its names: the model reached for `workers_list`, which the security engineer did not think of. And an allowed tool's answer is not checked: the deployments list returned the deployer's email address in its metadata.

@@ -9,17 +9,18 @@ sidebar:
     class: "aib-badge aib-badge-concept"
 ---
 
+import { Aside } from '@astrojs/starlight/components';
 import { PartProgress, Pieces, Seat, ReadMore } from '~/components';
 
 <PartProgress current="part-2/what-box-contains" />
 
-The token-scope act showed an agent with a broad token and nothing around it. This page explains what a sandbox has to contain so that something can decide on the security engineer's behalf: the files the agent sees, its network, its secrets, its tools, and a record of every decision. After it you will know which part of Box does which job, so that the hands-on pages that follow read as one design rather than a list of settings.
+The token-scope act showed an agent with a broad token and nothing around it. Here we look at what a sandbox has to contain so that something can decide on the security engineer's behalf: the files the agent sees, its network, its secrets, its tools, and a record of every decision. Knowing which part of Box does which job makes the hands-on pages that follow read as one design rather than a list of settings.
 
 <Pieces stage={2} />
 
 New in the picture: **the box** around Claude Code. Inside it, Claude Code runs in the agent's sandbox and sees a contained view of the filesystem. Beside it, outside every sandbox, runs Box's trusted process: the box CLI and Box Core, the stand-in secrets, and the egress gateway that every network request goes through. The MCP broker, the policy engine and the records join the picture in [MCP through the broker](/part-2/mcp-through-the-broker/).
 
-## A box is a boundary around one workload
+## The boundary
 
 In Box's own words a **box** is the whole boundary around one workload: the processes it runs, here Claude Code. It has three kinds of part:
 
@@ -27,9 +28,13 @@ In Box's own words a **box** is the whole boundary around one workload: the proc
 2. **A sandbox per local tool or MCP server.** Each starts only after the policy permits it, with its own file grants. You meet one in Part 5.
 3. **The trusted process.** Box's own code, outside every sandbox. It holds the policy engine, the egress gateway, the MCP broker, the real secrets, and the certificate authority the gateway uses.
 
+<Aside type="note">
+
 The agent can never reach the trusted process's files. Box always refuses a request to the run's own folder, its `box.toml` and its `policy.dw`, whatever the policy says.
 
-## Five things a box contains
+</Aside>
+
+## The contents
 
 ### The filesystem view
 
@@ -49,15 +54,15 @@ strands-box: [agent] runtime minimum, added by Core:
   read        /usr/share/icu ... /System/Library ... /dev/null ...
 ```
 
-Two details matter for the story. First, such a refusal is the sandbox's, not the policy's: an `operation not permitted` from the sandbox leaves no row in the run's history. Second, Box's own shell and Python ask the policy for each file operation, but the agent's own file tools, and tools such as `git`, open files through their grants only; the policy never sees those.
+Two details matter. First, such a refusal is the sandbox's, not the policy's: an `operation not permitted` from the sandbox leaves no row in the run's history. Second, Box's own shell and Python ask the policy for each file operation, but the agent's own file tools, and tools such as `git`, open files through their grants only; the policy never sees those.
 
-### The network, through the egress gateway
+### The network
 
 The sandbox blocks direct network access. Box sets `HTTPS_PROXY` and `HTTP_PROXY` for the agent, so its traffic goes to the **egress gateway** in the trusted process. The gateway terminates each connection with the box's own certificate authority, which Box hands the agent as `SSL_CERT_FILE` and `NODE_EXTRA_CA_CERTS`. Then it asks the policy for a decision: `net:connect` for each connection, `http:request` for each request, with host, method and path.
 
 The gateway has no allow-list of its own. Every yes comes from the policy, and when no rule permits a request, it is refused ("default deny"). Until Part 3 the rules are the ones Box writes from your profile; [Policy basics](/part-3/policy-basics/) shows how a rule is built and how decisions combine.
 
-### Secrets, as stand-ins
+### Secrets
 
 A profile binds a credential to destinations. The real value stays in the trusted process. The agent, and every tool and MCP server in the box, gets a **stand-in** in the same variable: a prefix plus 64 random hex characters (the prefix is `strands_box_` unless the profile sets one, such as `sk-ant-` for the Anthropic key). On a permitted request to the bound destination, the gateway replaces the stand-in with the real value.
 
@@ -74,11 +79,11 @@ PATH=<BOX_HOME>/r/b-<id>/box/bin:/usr/bin:/bin
 
 One limit, stated in Box's docs: every process in a box can use every credential route, because the gateway cannot tell which process sent a request.
 
-### Tools, through the broker
+### Tools
 
 Local tools and local MCP servers do not run in the agent's sandbox. The agent runs a small stand-in program with the tool's name (an "alias", in `box/bin` on its `PATH`), which forwards the request to the **MCP broker** in the trusted process. The broker asks the policy to start the server (`shell:spawn`), starts it in its own sandbox, and decides each MCP request as `mcp:call`. A remote MCP server such as Cloudflare's is reached through the gateway instead, which asks the same `mcp:call` question when the host matches a server the profile declares.
 
-### The record of every decision
+### The records
 
 Every effective decision, permit or deny, is written by the trusted process to a file the workload cannot reach: `records.jsonl` in the run's folder, in OpenTelemetry's JSON format. A separate history store holds the same decisions for `box runs history`. The records are diagnostic: Box's docs say they are not tamper-evident.
 
@@ -96,11 +101,13 @@ The CLI links Core as a library, so `box run` is all you type. When you want to 
 
 Core's own documentation also calls its program `box` (a Core binary in a downloaded folder, run with `--config box.toml`). That is not the CLI, and not what the workshop uses. The CLI's guide is in `docs/cli/` of the repository; Core's is in `docs/user/`.
 
-## How containment works on macOS
+## Containment on macOS
 
 As Box's design notes describe it: on macOS the operating-system sandbox is **Seatbelt**. For each process Box builds a Seatbelt profile from that process's settings, then starts a small launcher, `strands-box-contain-trampoline`. The trampoline applies the profile with `sandbox_init()` and then becomes the target program, so every child process inherits the same sandbox. If applying the profile fails, Box refuses to start the program: it fails closed.
 
 The trampoline ships beside `box` in the release archive. One effect seen on this machine: a project under `/tmp` (`/private/tmp`) failed containment with `grant is too broad to be authorized`, which is why the workshop's folders live in your home. Which file under `/private/tmp` triggers it was not found out.
+
+## The perspectives
 
 <Seat who="security">
 

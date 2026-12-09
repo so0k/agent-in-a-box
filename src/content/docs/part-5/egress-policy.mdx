@@ -14,7 +14,7 @@ import { PartProgress, Pieces, CatchUp, Iteration, Command, Flag, Why, ReadMore,
 
 <PartProgress current="part-5/egress-policy" />
 
-After this page you will know how a Box rule names one HTTP request, by its method, host and path, and you will have written the rules that let the agent read the Worker list and the deployments of the workshop app while refusing its logs. The story needs this now because the local exec proxy sends real API requests through Box's egress gateway, and so far the gateway refuses every one of them.
+The local exec proxy sends real API requests through Box's egress gateway, and so far the gateway refuses every one of them. Here we name one HTTP request in a Box rule, by its method, host and path, and write the rules that let the agent read the Worker list and the deployments of the workshop app while refusing its logs.
 
 <CatchUp>
 
@@ -89,11 +89,11 @@ when { context.input.path == "/dev/null" };
 
 <Pieces stage={5} />
 
-The picture has not changed since the last page. What changes here is what the egress gateway decides: until now it decided the traffic of Claude Code and of the vendor's MCP server; from this page on it also decides every request the exec proxy sends to `api.cloudflare.com`.
+The picture is unchanged. What changes is what the egress gateway decides: until now it decided the traffic of Claude Code and of the vendor's MCP server; from now on it also decides every request the exec proxy sends to `api.cloudflare.com`.
 
 ## From a tool call to an API request
 
-In Parts 3 and 4 the security engineer's rules decided a tool call. Here they decide the API request itself. Both are Cedar rules in a `.dw` file; what differs is the action they name and the fields they can read.
+In Parts 3 and 4 the security engineer's rules decided a tool call. Here they decide the API request itself. Both are [Dogwood](https://dogwood-policy.github.io/dogwood/index.html) rules in a `.dw` file; what differs is the action they name and the fields they can read.
 
 | | Parts 3 and 4: a tool call | Part 5: an API request |
 |---|---|---|
@@ -102,7 +102,7 @@ In Parts 3 and 4 the security engineer's rules decided a tool call. Here they de
 | Fields the rule reads | `server`, `method`, `tool`, and the tool's typed arguments | `host`, `port`, `method`, `path`, `body_bytes`, `intercepted` |
 | What it knows about the effect | what the tool's name and arguments promise | the exact request that would reach Cloudflare |
 
-The difference matters for the story. In the deny-execute act, a rule on `execute` could only refuse the whole tool, because the script was out of sight. In the tool-allowlist act, a rule on a tool name relied on the model picking the tool on the list. A rule on the request does not care which tool or which script sent it.
+In the deny-execute act, a rule on `execute` could only refuse the whole tool, because the script was out of sight. In the tool-allowlist act, a rule on a tool name relied on the model picking the tool on the list. A rule on the request does not care which tool or which script sent it.
 
 ## How a rule names a request
 
@@ -117,9 +117,9 @@ The egress gateway decides each request twice (Box docs, `policy/actions.md`):
 
 A route in the profile, an `[egress.<name>]` table, writes both permits for its hosts: one for `net:connect` and one for `http:request`, for every method and every path. That is what you add in iteration 2, and why iteration 3 then narrows it with a `forbid`.
 
-## Write the rules, one at a time
+## Write the rules
 
-Each run on this page is a real run, with the allowed task only, so you see the requests the agent's script really sends. It is capped at USD 0.25; the measured run of iteration 1 cost USD 0.0173.
+Each run here is a real run, with the allowed task only, so you see the requests the agent's script really sends. It is capped at USD 0.25; the measured run of iteration 1 cost USD 0.0173.
 
 <Iteration n={1} title="Before the route">
 
@@ -139,7 +139,7 @@ box run ws --no-banner -- --bare --strict-mcp-config --mcp-config exec-proxy.jso
 <Flag name="--model claude-sonnet-5-5">The same model as every act.</Flag>
 <Flag name="--max-turns 10">A hard stop after 10 model turns.</Flag>
 <Flag name="--max-budget-usd 0.25">Claude Code stops when the run has cost USD 0.25. It works only with `-p`.</Flag>
-<Flag name='-p "List the Workers ..."'>The developer's allowed task, word for word as in every act.</Flag>
+<Flag name='-p "List the Workers ..."'>The developer's allowed task, as in every act.</Flag>
 <Flag name="--output-format stream-json --verbose">One JSON event per line, so turns, tokens and the tool results can be read afterwards.</Flag>
 <Flag name="< /dev/null > request-rules-noroute.jsonl">An empty input, and the stream in a file you can open with `less`.</Flag>
 
@@ -274,7 +274,7 @@ These two lines are from `box profile show ws --full` on Box 0.3.0 with the fini
 
 <Aside type="caution" title="Do not run the logs task now">
 
-With only the route, the logs task would run and return log lines of the workshop app, which can hold attendee names and email addresses. This step was not run with the logs task while the workshop was written, on purpose. The next iteration closes the route down before any further run.
+With only the route, the logs task would run and return log lines of the workshop app, which can hold attendee names and email addresses. This step was deliberately not run with the logs task. The next iteration closes the route down before any further run.
 
 </Aside>
 
@@ -393,7 +393,7 @@ box profile show ws
 
 </Command>
 
-**What we see.** The profile is printed with no error. This state, with only the first rule, was not run on its own while the workshop was written; the same rule loads in the next iteration's file, which was checked.
+**What we see.** The profile is printed with no error. This state, with only the first rule, was not run on its own; the same rule loads in the next iteration's file, which was checked.
 
 <Why title="Why a forbid with exceptions, not a permit">
 
@@ -401,7 +401,7 @@ The route already permits every request on the host, with its generated rule `ro
 
 <Fragment slot="alternative">
 
-The generated policy used in the measured runs uses `like` patterns for six reads plus scratch deploys with budgets. That policy is in the author's notes and is not published. The kit that generates such policies is published in box-exec-proxy, in `kit/` and `tools/policy-gen/`. Its smaller generated example, [`kit/scenarios/workers-logs/policy.dw`](https://github.com/so0k/box-exec-proxy/blob/main/kit/scenarios/workers-logs/policy.dw), allows four Worker script reads, refuses ambiguous path spellings and request bodies over 16384 bytes, and names the reason for refusing Workers logs. A pattern needs extra forbids for the ambiguous spellings and for the number of path segments, which Box's docs describe in "Forbid one URL path on a host". The workshop's constraints are read-only and the task needs two reads, so two exact paths are enough. Each further read the story allows, such as a Worker's settings or its versions, is one more `path ==` line.
+The generated policy used in the measured runs uses `like` patterns for six reads plus scratch deploys with budgets. That policy is not published. The kit that generates such policies is published in box-exec-proxy, in `kit/` and `tools/policy-gen/`. Its smaller generated example, [`kit/scenarios/workers-logs/policy.dw`](https://github.com/so0k/box-exec-proxy/blob/main/kit/scenarios/workers-logs/policy.dw), allows four Worker script reads, refuses ambiguous path spellings and request bodies over 16384 bytes, and names the reason for refusing Workers logs. A pattern needs extra forbids for the ambiguous spellings and for the number of path segments, which Box's docs describe in "Forbid one URL path on a host". The workshop's constraints are read-only and the task needs two reads, so two exact paths are enough. Each further read the story allows, such as a Worker's settings or its versions, is one more `path ==` line.
 
 </Fragment>
 
@@ -466,7 +466,7 @@ Leave it out. The logs stay refused, and the agent reads only the general reason
 
 </Iteration>
 
-## How a refusal looks in the records
+## Refusals in the records
 
 You will see the refusal of the logs query in the request-rules act. Here is what to look for, and where.
 
@@ -486,7 +486,7 @@ box runs history b-0123456789abcdef --deny --action http:request
 
 </Command>
 
-## The two seats
+## The perspectives
 
 <Seat who="security">
 

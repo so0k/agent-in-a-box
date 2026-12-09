@@ -1,5 +1,5 @@
 ---
-title: "Policy basics: Cedar and Dogwood"
+title: "Policy basics"
 description: "The anatomy of a rule, what each element represents, how decisions combine and what happens when nothing matches."
 sidebar:
   label: "Policy basics"
@@ -14,11 +14,11 @@ import { PartProgress, Pieces, Command, Flag, Why, ReadMore, Expect, Seat } from
 
 <PartProgress current="part-3/policy-basics" />
 
-After this page you can read and write a Box policy rule by hand: what each part of a rule stands for, how Box combines many rules into one decision, and how to check that a rule is in force. The story needs it now because the opaque-execute act ended with the logs of the workshop app on the developer's screen, and the security engineer's only way to stop that is a rule.
+The opaque-execute act ended with the workshop app's logs on the developer's screen, and the security engineer's only way to stop that is a rule. Here we learn to read and write a Box policy rule by hand: what each part of a rule stands for, how Box combines many rules into one decision, and how to check that a rule is in force.
 
 <Pieces stage={3} />
 
-The picture is the one from the opaque-execute act. Nothing is added on this page: we look inside one piece, the **policy engine**, and the files it reads. The policy engine is the part of Box that answers "permit or deny?" for every request the agent makes, and writes each answer to the records.
+Nothing is added to the picture: we look inside one piece, the **policy engine**, and the files it reads. The policy engine is the part of Box that answers "permit or deny?" for every request the agent makes, and writes each answer to the records.
 
 ## You already have rules
 
@@ -70,7 +70,11 @@ when { context.input.path == "/dev/null" };
 
 Of the generated rules, the first two come from the `@box/anthropic` pack's route ([Secrets and the egress gateway](/part-2/secrets-and-egress/)). The other three come from the `[mcp.cloudflare]` table you wrote on [MCP through the broker](/part-2/mcp-through-the-broker/). Further down are rules for your storage folders (`storage_0_read` and so on), for the project (`project_read`), and forbids that keep the agent out of Box's own folders (`box_home_*`, `resources_*`, `protected_*`, `project_configuration_*`).
 
-These rules are written in **Dogwood**, the policy language of Box. Dogwood is **Cedar**, an open source language for authorization rules, plus rules that can look back at what happened earlier in the run. Everything on this page except the last section is plain Cedar.
+<Aside type="note">
+
+These rules are written in **[Dogwood](https://dogwood-policy.github.io/dogwood/index.html)**, the policy language of Box. Dogwood is **[Cedar](https://www.cedarpolicy.com/)**, an open source language for authorization rules, plus rules that can look back at what happened earlier in the run. Everything here except the last section is plain Cedar.
+
+</Aside>
 
 ## The anatomy of a rule
 
@@ -173,7 +177,7 @@ deny       net:connect  http-intake.logs.us5.datadoghq.com:443  <default-deny>  
 
 Because a request goes through if any permit matches, adding a narrower permit next to a broad one changes nothing: the broad one still matches. Box's agent guide says it in one line: "A narrow permit does not limit a broad one." The only way to take something away from a permit is a `forbid`. Every rule the security engineer writes in Parts 3 and 4 is therefore a `forbid`.
 
-## Where policy files sit and how Box loads them
+## Loading policy files
 
 A policy file is a text file with the `.dw` extension. It sits in the profile's folder, next to `profile.toml`, and the profile names it in a top-level list:
 
@@ -217,9 +221,9 @@ when temporal {
 };
 ```
 
-`when temporal` and `formerly within 1h` are the Dogwood parts. The history they read is kept per box. In the workshop app's story a security engineer could use this to cap deploys (say, two in ten minutes). The six acts never write to Cloudflare, so none of them needs a temporal rule. They are here so you know where the language goes next.
+`when temporal` and `formerly within 1h` are the Dogwood parts. The history they read is kept per box. In the workshop app's story a security engineer could use this to cap deploys (say, two in ten minutes). The six acts never write to Cloudflare, so none of them needs a temporal rule. A token scope cannot express a rule like this.
 
-## Two common mistakes
+## Common mistakes
 
 ### Writing a permit to narrow a permit
 
@@ -241,7 +245,7 @@ A per-tool rule that names a tool the server does not have pins nothing. Box pri
 The opposite mistake, a typo in an argument name, fails closed: every call to that tool is refused. Part 4 comes back to this on [Rules on a tool's arguments](/part-4/policy-on-arguments/).
 </Aside>
 
-## The two seats
+## The perspectives
 
 <Seat who="security">
 A rule has a fixed shape: an id, a reason, an effect, one action and a condition on the request's fields. For the vendor's server the policy can see which tool is called, but in code mode that is only `execute`, `search` or `docs`. The records name the rule behind every decision, so a refusal can be traced to the line that caused it.

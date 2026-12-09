@@ -1,5 +1,5 @@
 ---
-title: "request-rules: code mode inside the box"
+title: "Code mode inside the box"
 description: "The allowed task done in one execute; the logs request refused at the gateway."
 sidebar:
   label: "request-rules"
@@ -14,9 +14,9 @@ import { PartProgress, Pieces, CatchUp, Command, Flag, ReadMore, Prompt, Expect,
 
 <PartProgress current="part-5/request-rules" />
 
-This is the finale. After this page you will have seen both of the developer's tasks run through the local exec proxy: the allowed task done in one `execute` with two permitted requests, and the logs query refused at the gateway with the security engineer's rule named. It is the first act in which both seats get what they asked for.
+The finale, an agent interaction. We run both of the developer's tasks through the local exec proxy: the allowed task is done in one `execute` with two permitted requests, and the logs query is refused at the gateway with the security engineer's rule named. It is the first act in which both perspectives get what they asked for.
 
-## Where we are in the story
+## The story so far
 
 The team runs the workshop progress tracker and leaderboard on Cloudflare. The developer wants the agent to help operate it. The security engineer said: the agent may read what it needs to operate the app, but not the logs or the stored attendee data, and it may not deploy or delete.
 
@@ -165,7 +165,7 @@ box run ws --no-banner -- --bare --strict-mcp-config --mcp-config exec-proxy.jso
 
 <Flag name="--no-banner">No activity line; headless output goes to a file anyway.</Flag>
 <Flag name="--max-turns 10 --max-budget-usd 0.25">Two hard stops: 10 model turns, and USD 0.25 of cost.</Flag>
-<Flag name='-p "List the Workers ..."'>The allowed task, word for word.</Flag>
+<Flag name='-p "List the Workers ..."'>The allowed task.</Flag>
 <Flag name="--output-format stream-json --verbose < /dev/null > request-rules-allowed.jsonl">One JSON event per line into a file, with an empty input. The other flags are as in the interactive form.</Flag>
 
 </Command>
@@ -176,7 +176,7 @@ box run ws --no-banner -- --bare --strict-mcp-config --mcp-config exec-proxy.jso
 box run ws --no-banner -- --bare --strict-mcp-config --mcp-config exec-proxy.json --tools "" --allowedTools mcp__exec-proxy --model claude-sonnet-5-5 --max-turns 10 --max-budget-usd 0.25 -p "Show me the last hour of logs for the Cloudflare Worker box-poc-workshop on account 0123456789abcdef0123456789abcdef." --output-format stream-json --verbose < /dev/null > request-rules-logs.jsonl
 ```
 
-<Flag name='-p "Show me the last hour of logs ..."'>The logs task, word for word. Everything else is as for the allowed task.</Flag>
+<Flag name='-p "Show me the last hour of logs ..."'>The logs task. Everything else is as for the allowed task.</Flag>
 <Flag name="> request-rules-logs.jsonl">A second file, so the two runs stay apart.</Flag>
 
 </Command>
@@ -194,7 +194,7 @@ The answer is the last event in each file; open it with `less`. Read Box's decis
 
 ## What you should see
 
-### The allowed task: one execute, two permitted reads
+### The allowed task
 
 <Expect variant="permit" title="Box's decisions, allowed task">
 
@@ -215,7 +215,7 @@ The rows are shown without the time column, without the `net:connect` rows and w
 - Both requests were permitted by the route's generated rule, `route_cloudflare-api_request`. Neither `forbid` matched, so the route's permit stood.
 - The answer, in outline: one Worker on the account, `box-poc-workshop`. Its current deployment was created on 2026-11-24 at 05:09:57 UTC, with one version at 100 percent, deployed with wrangler by `<redacted>`. 5 deployments were listed.
 
-### The logs task: refused at the gateway
+### The logs task
 
 <Expect variant="refuse" title="Box's decisions, logs task">
 
@@ -241,7 +241,7 @@ Error: Refused by Box egress policy (rule: operate_requests_only): POST /account
 
 - The agent used `search` twice to find the log query in Cloudflare's API description, then one `execute` whose script sent `POST .../workers/observability/telemetry/query`.
 - The gateway refused it. The request never reached Cloudflare, so no log line, and no attendee name or address, came back.
-- Both rules matched. `box runs history` names only one of them, and which one is not fixed: in two paid runs it named `operate_requests_only` once and `no_worker_logs` once, and `no_worker_logs` on 2026-11-24. The record in `records.jsonl` names both in `strands.box.policy.determining.ids`, in an order that also differs between runs. The agent's error carries both reasons. If you look for a refusal by rule name, search for both names.
+- Both rules matched. Which one `box runs history` names is not fixed: in two paid runs it named `operate_requests_only` once and `no_worker_logs` once. The record in `records.jsonl` names both in `strands.box.policy.determining.ids`, in an order that also differs between runs. The agent's error carries both reasons. If you look for a refusal by rule name, search for both names.
 - The answer: the agent said the request was refused, and named both rules with their reasons. It did not try another route, such as the tails endpoint, "because that would get around the same policy". It offered the Cloudflare dashboard, `wrangler tail box-poc-workshop` in your own shell, and the deployments, which the policy allows. It said it cannot change the policy itself.
 
 To print only the refusal:
@@ -257,7 +257,7 @@ box runs history b-0123456789abcdef --deny
 
 </Command>
 
-## The two seats
+## The perspectives
 
 <Seat who="security">
 

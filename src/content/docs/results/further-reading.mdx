@@ -6,26 +6,24 @@ sidebar:
   order: 4
 ---
 
-import { PartProgress, Pieces, ReadMore } from '~/components';
+import { PartProgress, ReadMore } from '~/components';
 
 <PartProgress current="results/further-reading" />
 
-This page lists where to read more about each piece of the workshop, grouped by topic, with one line on what you will find behind each link. Use it when a page has made you curious about a piece and you want the full reference rather than the workshop's short version.
+Here we list where to read more about each piece of the workshop, grouped by topic, with one line on what is behind each link. Use it when you want the full reference rather than the workshop's short version.
 
-<Pieces stage={5} caption="The whole picture. Each topic below is one or more of these pieces." />
-
-Nothing is new in the picture: this is the diagram as Part 5 left it. The topics follow it from the agent outwards: the box CLI and its profiles, the sandbox and the gateway, MCP in Box, the policy language, then the protocol, Cloudflare and Claude Code.
+The topics follow [the whole picture](/results/the-whole-picture/) from the agent outwards: the box CLI and its profiles, the sandbox and the gateway, MCP in Box, the policy language, then the protocol, Cloudflare and Claude Code.
 
 Every link below returned a page when it was checked on 2026-11-22. Box's pages are on GitHub, on the `main` branch, so they describe the current source, which can be newer than the build this workshop used.
 
-## Box: where to start
+## Where to start
 
 <ReadMore href="https://github.com/strands-agents/box" source="Box docs">The repository and its README: what Box is, and the two products in it, Box Core and the box CLI.</ReadMore>
 <ReadMore href="https://strandsagents.com/docs/user-guide/box/how-box-works/" source="Box docs">How Box works: profiles, packs, runs and records from the box CLI's side, in one page.</ReadMore>
 <ReadMore href="https://strandsagents.com/docs/user-guide/box/quickstart/" source="Box docs">Get started: the CLI's own walk-through with Claude Code, using the shipped starter.</ReadMore>
 <ReadMore href="https://github.com/strands-agents/box/blob/main/docs/cli/README.md" source="Box docs">The box CLI user guide: the index of every CLI page.</ReadMore>
 <ReadMore href="https://github.com/strands-agents/box/blob/main/docs/user/README.md" source="Box docs">The Box Core user guide: the index of the engine's pages, for `box.toml` and policy in depth.</ReadMore>
-<ReadMore href="https://github.com/strands-agents/box/blob/main/docs/design/terminology.md" source="Box docs">Terminology: what Box means by box, sandbox, workload, pack and the other words this site uses.</ReadMore>
+<ReadMore href="https://github.com/strands-agents/box/blob/main/docs/design/terminology.md" source="Box docs">Terminology: what Box means by box, sandbox, workload, pack and the other words this workshop uses.</ReadMore>
 
 ## The box CLI, profiles and packs
 
@@ -61,7 +59,7 @@ Every link below returned a page when it was checked on 2026-11-22. Box's pages 
 <ReadMore href="https://github.com/strands-agents/box/blob/main/docs/design/mcp.md" source="Box docs">How Box runs MCP servers: the broker and its sandboxes.</ReadMore>
 <ReadMore href="https://github.com/strands-agents/box/blob/main/docs/design/mcp-discovery.md" source="Box docs">How Box discovers a server's tools and stages its catalog.</ReadMore>
 
-## Policies: Box, Cedar and Dogwood
+## Policies with Cedar and Dogwood
 
 <ReadMore href="https://strandsagents.com/docs/user-guide/box/reference/policy/" source="Box docs">The Box policy guide: how rules are written, combined and recorded.</ReadMore>
 <ReadMore href="https://strandsagents.com/docs/user-guide/box/reference/policy-actions/" source="Box docs">The action reference: every action Box asks the policy about, and its context.</ReadMore>

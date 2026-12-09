@@ -14,7 +14,7 @@ import { PartProgress, Pieces, CatchUp, Iteration, Command, Flag, Why, ReadMore,
 
 <PartProgress current="part-5/local-execute" />
 
-After this page you will understand the one new piece this workshop proposes: an MCP server with the same two tools as code mode, `search` and `execute`, whose `execute` runs the agent's script inside the box. Part 4 showed that one tool per operation lets the security engineer decide each operation, but each run cost 246,000 to 329,000 input tokens and waited more than a minute for the tool list. The story now needs both things at once: code mode's small tool list for the developer, and a decision on every API request for the security engineer.
+Here we build the one new piece this workshop proposes: an MCP server with the same two tools as code mode, `search` and `execute`, whose `execute` runs the agent's script inside the box. Part 4 let the security engineer decide each operation, but each run cost 246,000 to 329,000 input tokens and waited more than a minute for the tool list. We want both: code mode's small tool list for the developer, and a decision on every API request for the security engineer.
 
 <CatchUp>
 
@@ -140,7 +140,7 @@ forbid (principal, action == cloudflare::Action::"execute", resource);
 
 New in the picture: the local exec proxy, an MCP server that runs inside the box in a sandbox of its own, and a direct line from the egress gateway to the Cloudflare API. The vendor's MCP server is drawn dashed: it is not on the path of the request-rules act.
 
-## Where Part 4 left the two seats
+## The story so far
 
 Each act so far traded one thing for another.
 
@@ -148,9 +148,13 @@ Each act so far traded one thing for another.
 - In the deny-execute act the security engineer refused `execute` by name. Both tasks were refused, the harmless one too.
 - In the tool-allowlist and argument-rules acts the vendor's server offered one tool per API operation, 3,053 of them. The policy could decide each operation and even its arguments. The developer paid for it: 246,000 to 329,000 input tokens and 77.5 to 81.8 seconds per run, measured on 2026-11-24 on the fork build (see [Measurements](/results/measurements/)).
 
+<Aside type="note">
+
 The question for Part 5: can the developer keep the small tool list of code mode while the security engineer still decides every API request?
 
-## The idea: keep code mode, move execute
+</Aside>
+
+## Keep code mode, move execute
 
 Code mode gives the agent two tools. `search` finds an operation in the API's description. `execute` runs a short script the agent writes, and that script makes the API requests. One call can do several requests, and the tool list stays small. Some servers call the same idea `execute_script`; the tool in this workshop is named `execute`.
 
@@ -167,9 +171,9 @@ So the local proxy does not make the agent see less or do less. It moves the API
 
 ## The design of the local exec proxy
 
-The proxy is a proof of concept in the [box-exec-proxy](https://github.com/so0k/box-exec-proxy) repository, under `proxy/`. It is a small Node 22 program with no dependencies, an MCP server that speaks JSON-RPC over standard input and output (a "stdio" server). Its own README says it plainly: it is "a convenience tool, not a security component". Box is the sandbox and the place where requests are decided. The proxy holds no policy and no real secret.
+The proxy is a proof of concept in the [box-exec-proxy](https://github.com/so0k/box-exec-proxy) repository, under `proxy/`. It is a small Node 22 program with no dependencies, an MCP server that speaks JSON-RPC over standard input and output (a "stdio" server). Its README says it is "a convenience tool, not a security component". Box is the sandbox and the place where requests are decided. The proxy holds no policy and no real secret.
 
-### Two tools, copied from the vendor
+### Two tools
 
 The two tools have the same names, argument shapes and annotations as the tools of Cloudflare's own code mode (source: `proxy/lib/tools.js`).
 
@@ -192,12 +196,12 @@ From `proxy/lib/execute.js` and `proxy/lib/sandbox-worker.js`:
 The proxy cannot send a request around Box, for three reasons that come from Box, not from the proxy.
 
 - Box starts the proxy in its own sandbox. The proxy reaches only the files the profile grants it (iteration 4 below).
-- The proxy's network is contained. The `network.contain_egress` setting of an `[mcp.<name>]` table defaults to `true`: the box sets `HTTPS_PROXY` for the server, so every connection goes to the egress gateway, where policy decides each `net:connect` and each `http:request` (Box docs, `mcp.md`, "Network"). Node's `fetch` follows that variable. The profile on this page leaves the setting at its default.
+- The proxy's network is contained. The `network.contain_egress` setting of an `[mcp.<name>]` table defaults to `true`: the box sets `HTTPS_PROXY` for the server, so every connection goes to the egress gateway, where policy decides each `net:connect` and each `http:request` (Box docs, `mcp.md`, "Network"). Node's `fetch` follows that variable. Our profile leaves the setting at its default.
 - The proxy never holds the real token. Its `CLOUDFLARE_API_TOKEN` holds a stand-in, and the gateway swaps the stand-in for the real token only on a request that policy permits, for the hosts of the route (next page).
 
 When the gateway refuses a request, it answers `403` and the request never reaches Cloudflare. The proxy reads that answer and throws an error inside the script that starts with `Refused by Box egress policy (rule: <id>)`. The agent sees it in the tool result. The proxy reports the refusal; it never decides one.
 
-## How Box starts it: two declarations that must agree
+## Two declarations that must agree
 
 In Part 2 the Cloudflare server was remote. Claude Code learned its URL from the `--mcp-config` file, and the profile's `[mcp.cloudflare]` table named its host in `destinations`. Box matched the requests to that host and decided them as `mcp:call`.
 
@@ -253,7 +257,7 @@ The shell runs the first `box` it finds on the `PATH`, so the folder put first w
 The PATH lines were not run for this workshop; the runs called each binary by its full path. `"$HOME/box-0.3.0/box" --version` printing `box 0.3.0` is measured.
 </Aside>
 
-## Build it, one change at a time
+## Build it
 
 Every iteration below uses one free check. It runs Claude Code in the box with an invalid model key: Claude Code starts its MCP servers, makes its first model call, gets refused by the Anthropic API, and stops. Nothing is billed.
 
@@ -349,7 +353,7 @@ deny  net:connect  mcp.cloudflare.com:443  <default-deny>  no permit matched
 
 <Why>
 
-A rule for a server the profile no longer declares cannot load, and the `MCP_TIMEOUT` of 300 seconds would turn the next failure into a five-minute wait. That happened while this page was written: with the timeout still set, iteration 3 hung for 300 seconds with the server `pending`.
+A rule for a server the profile no longer declares cannot load, and the `MCP_TIMEOUT` of 300 seconds would turn the next failure into a five-minute wait. With the timeout still set, iteration 3 hung for 300 seconds with the server `pending`.
 
 <Fragment slot="alternative">
 
@@ -517,7 +521,7 @@ An absolute path for Node selects exactly that program, whatever else is on a `P
 
 <Fragment slot="alternative">
 
-A bare `node` as element 0 would be looked up on the `PATH` of the shell that runs `box run`: whichever `node` comes first there would start. A launcher file with a `#!` line, which the old demo used, is not needed: the command above was checked without one.
+A bare `node` as element 0 would be looked up on the `PATH` of the shell that runs `box run`: whichever `node` comes first there would start. A launcher file with a `#!` line is not needed: the command above was checked without one.
 
 </Fragment>
 
@@ -648,11 +652,11 @@ Leave it out, and the agent must pass `account_id` in each `execute` call. A scr
 
 </Iteration>
 
-## The two seats
+## The perspectives
 
 <Seat who="security">
 
-Box now runs the code the model wrote, but inside the box, in a sandbox of its own that reads three folders and writes nowhere. For the tool call itself the policy still sees only `mcp:call exec-proxy/execute`: it does not read the script. What changes is everything after that: each API request the script makes leaves through the egress gateway and is a decision of its own. So far there is no route to `api.cloudflare.com`, so every such request would be refused. The proxy is not a security component; nothing on this page asks you to trust it.
+Box now runs the code the model wrote, but inside the box, in a sandbox of its own that reads three folders and writes nowhere. For the tool call itself the policy still sees only `mcp:call exec-proxy/execute`: it does not read the script. What changes is everything after that: each API request the script makes leaves through the egress gateway and is a decision of its own. So far there is no route to `api.cloudflare.com`, so every such request would be refused. The proxy is not a security component; nothing here asks you to trust it.
 
 </Seat>
 <Seat who="developer">

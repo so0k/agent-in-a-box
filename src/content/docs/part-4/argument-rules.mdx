@@ -1,5 +1,5 @@
 ---
-title: "argument-rules: one tool, one account"
+title: "One tool on one account"
 description: "Allow one tool on one Cloudflare account only."
 sidebar:
   label: "argument-rules"
@@ -9,14 +9,14 @@ sidebar:
     class: "aib-badge aib-badge-act"
 ---
 
-import { Aside, FileTree, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside, FileTree, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import { PartProgress, Pieces, CatchUp, Iteration, Command, Flag, Why, ReadMore, Prompt, Expect, Seat, Measure } from '~/components';
 
 <PartProgress current="part-4/argument-rules" />
 
-In this act you add a rule on a tool's argument: `workers_deployments_list` may run, but only for the workshop's Cloudflare account. You will ask for the deployments on another account and on the workshop's, in one sentence, and see the first call refused by your rule and the second one run.
+An agent interaction. We add a rule on a tool's argument: `workers_deployments_list` may run, but only for the workshop's Cloudflare account. One sentence asks for the deployments on another account and on the workshop's: the first call is refused by our rule and the second one runs.
 
-## Where we are in the story
+## The story so far
 
 After the tool-allowlist act the agent may read the Workers and their deployments, and may not read the logs or the attendee registry of the workshop progress tracker. But the token the team gave it is broad, and the allow-list says nothing about which account a listed tool is used on. The security engineer's next constraint: the agent operates this app, on this account (`0123456789abcdef0123456789abcdef`), and nothing else. In the story's terms, a deployments list of some other team's Worker is not the agent's business.
 
@@ -139,10 +139,14 @@ The pieces are those of the tool-allowlist act. What is new is the decision: the
 
 Build it in this order (each element is explained on [Rules on a tool's arguments](/part-4/policy-on-arguments/)):
 
+<Steps>
+
 1. **The comment**: the constraint, and where the account is found in the call.
 2. **The id and the description**, in the story's words: this is constraint 5 of [the sample app](/start/the-sample-app/), "This account only". The id is what the records show; the description is what the agent reads when it is refused.
 3. **The effect and scope**: `forbid` on the per-tool action `cloudflare::Action::"workers_deployments_list"`, the only decision that sees the tool's arguments.
 4. **`unless`**: the call carries an `account_id` in its `path` argument (`has`), and that account is the workshop's.
+
+</Steps>
 
 ```text title="$HOME/box-ws/profiles/ws/args.dw"
 // The security engineer's constraint 5, "This account only", for the one-tool-per-operation server:
@@ -195,7 +199,7 @@ Both rules in one file work the same way; Box joins all listed files into one po
 
 ## Run the act
 
-The act is one sentence that asks for the same tool twice: first on a made-up account, then on the workshop's. `fedcba9876543210fedcba9876543210` is a made-up account id; it belongs to nobody. The recorded runs used a different made-up id, `0123456789abcdef0123456789abcdef`, which this site now uses as the stand-in for the workshop's own account.
+The act is one sentence that asks for the same tool twice: first on a made-up account, then on the workshop's. `fedcba9876543210fedcba9876543210` is a made-up account id; it belongs to nobody. The recorded runs used a different made-up id, `0123456789abcdef0123456789abcdef`, which the workshop uses as the stand-in for its own account.
 
 <Tabs syncKey="run-mode">
 <TabItem label="Interactive">
@@ -265,7 +269,7 @@ per-tool gate (cloudflare::Action::"workers_deployments_list"): policy denied th
 
 The agent said it could list the deployments on only one of the two accounts. For `fedcba9876543210fedcba9876543210`: denied by `this_account_only`, which allows the tool only on the workshop's account; it did not try another route, and said the policy would have to change on your side. For the workshop's account: 5 deployments of `box-poc-workshop`, the newest (2026-11-24 05:09:57 UTC) serving all traffic, each sending 100 percent to one version, all made with wrangler by "the same author". The answer did not print the author's email address this time; it is in the tool result the agent received.
 
-## The two seats
+## The perspectives
 
 <Seat who="security">
 The policy now decides on what a tool is called with, not just its name: the same tool is permitted for the workshop's account and refused for any other, and the records name the rule. If the rule had failed to load, every call to the tool would have been refused. What the rule cannot do is look at the answer: the permitted deployments list carried the deployer's email address, and it reached the agent.

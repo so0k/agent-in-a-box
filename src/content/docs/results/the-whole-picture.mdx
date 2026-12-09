@@ -1,6 +1,6 @@
 ---
 title: "The whole picture"
-description: "The final diagram, the six acts compared, and what each seat takes home."
+description: "The final diagram, the six acts compared, and what each perspective takes home."
 sidebar:
   label: "The whole picture"
   order: 1
@@ -10,15 +10,22 @@ import { PartProgress, Pieces, Seat, ReadMore } from '~/components';
 
 <PartProgress current="results/the-whole-picture" />
 
-This page puts the six acts side by side. After it you will be able to say, for each set-up, what the security engineer's policy could see and decide, what the developer paid for it, and whether the developer's task got done. It closes the story the workshop told: a team that runs the workshop progress tracker and leaderboard, a developer who wants a coding agent to help operate it, and a security engineer who writes the constraints.
+Here we put the six acts side by side: for each set-up, what the security engineer's policy could see and decide, what the developer paid for it, and whether the developer's task got done. This closes the story: a team that runs the workshop progress tracker and leaderboard, a developer who wants a coding agent to help operate it, and a security engineer who writes the constraints.
 
 ## The final picture
 
 <Pieces stage={5} />
 
-Every piece the workshop added is on it: the box CLI and Box Core around Claude Code (Part 2), the contained filesystem view, the stand-in secrets and the egress gateway (Part 2), the MCP broker, the policy engine and the records (Part 2 and Part 3), the staged tool catalog of the per-endpoint mode (Part 4), and the local exec proxy inside the box (Part 5). The vendor's MCP server is still drawn, dashed, because the four boxed acts before request-rules used it.
+Every piece the workshop added is on it:
 
-## The six acts compared
+- **Part 2:** the box CLI and Box Core around Claude Code, the contained filesystem view, the stand-in secrets and the egress gateway.
+- **Parts 2 and 3:** the MCP broker, the policy engine and the records.
+- **Part 4:** the staged tool catalog of the per-endpoint mode.
+- **Part 5:** the local exec proxy inside the box.
+
+The vendor's MCP server is still drawn, dashed, because the four boxed acts before request-rules used it.
+
+## The acts compared
 
 The constraints were the same in every act: the agent may read what it needs to operate the app; it may not read the logs or the stored attendee data, and it may not deploy or delete. The two tasks were the same too: the allowed task (list the Workers and summarise the current deployment of `box-poc-workshop`) and the logs task (the last hour of the Worker's logs).
 
@@ -37,7 +44,7 @@ The constraints were the same in every act: the agent may read what it needs to 
 
 Input tokens are all kinds added (uncached, cache write, cache read), as Claude Code reported them. One run per cell, model `claude-sonnet-5-5`. All runs on 2026-11-24 with Claude Code 2.1.331 and the Claude Code pack: the token-scope act without a box; the opaque-execute, deny-execute and request-rules acts on Box 0.3.0; the tool-allowlist and argument-rules acts on the fork build at commit 535307a. About 3,500 input tokens of each boxed run are the pack's system prompt. The [measurements](/results/measurements/) page has every number with its build, and the earlier runs for comparison. Each tool-allowlist and argument-rules run also waited about a minute while Box staged the 3,053-tool catalog: 77.5 to 81.8 seconds of wall time, against 8.3 to 10.4 seconds for the request-rules act.
 
-## What each seat takes home
+## The perspectives
 
 <Seat who="security">
 
@@ -71,7 +78,7 @@ None of these was run for the workshop: each is marked not checked.
 
 - The question for every set-up is the same: where does the API request happen, and does it pass Box on the way?
 - The token-scope and opaque-execute acts got both tasks done, and the logs query ran. The deny-execute, tool-allowlist and argument-rules acts got control at a cost in usefulness or tokens.
-- The request-rules act gave both seats what they asked for, with the remaining limits named.
+- The request-rules act gave both perspectives what they asked for, with the remaining limits named.
 
 <ReadMore href="/results/measurements/" source="This workshop">Measurements: every number, with its build</ReadMore>
 <ReadMore href="/results/builds-and-gaps/" source="This workshop">Builds and gaps</ReadMore>

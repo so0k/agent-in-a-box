@@ -10,11 +10,11 @@ sidebar:
 ---
 
 import { FileTree } from '@astrojs/starlight/components';
-import { PartProgress, Pieces, CatchUp, Command, Flag, Expect, Seat, ReadMore } from '~/components';
+import { PartProgress, CatchUp, Command, Flag, Expect, Seat, ReadMore } from '~/components';
 
 <PartProgress current="part-2/inside-the-pack" />
 
-On this page we look inside the Claude Code pack: the settings it adds to the profile, the three decisions `box profile create` asked about, what it copies from your own Claude Code set-up, the system prompt it gives the agent, and the agent's own traffic. At the end we compare it with the same profile written by hand, as an earlier version of this workshop did. Nothing changes in your files on this page.
+Here we look inside the Claude Code pack: the settings it adds to the profile, the three decisions `box profile create` asked about, what it copies from your own Claude Code set-up, the system prompt it gives the agent, and the agent's own traffic. At the end we compare it with the same profile written by hand. Nothing changes in your files.
 
 <CatchUp>
 
@@ -73,9 +73,7 @@ when { context.input.path == "/dev/null" };
 
 </CatchUp>
 
-<Pieces stage={2} />
-
-The picture does not change on this page. Everything below sits in the contained filesystem view and in the agent's sandbox, decided by the packs.
+Everything below sits in the contained filesystem view and in the agent's sandbox, decided by the packs.
 
 ## The pack's settings
 
@@ -120,7 +118,7 @@ The pack does not set `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` or `MCP_TIMEOUT
 <ReadMore href="https://strandsagents.com/docs/user-guide/box/packs/" source="Box docs">Packs</ReadMore>
 <ReadMore href="https://strandsagents.com/docs/user-guide/box/reference/packs/" source="Box docs">Pack reference</ReadMore>
 
-## The three decisions at creation
+## Decisions at creation
 
 `box profile create` asked three questions. Each one decides something the pack cannot decide for you.
 
@@ -220,7 +218,7 @@ This is Claude Code's own event logging, not something Box needs. The Locked pol
 
 ## The same profile by hand
 
-An earlier version of this workshop wrote the profile by hand, one line per failed run: a project folder Claude Code could not read (`EPERM`), a temporary folder it could not open, its own configuration folder, the base pack, then the model route. The pack gives all of that at once. Line by line:
+Written by hand, the profile grew one line per failed run: a project folder Claude Code could not read (`EPERM`), a temporary folder it could not open, its own configuration folder, the base pack, then the model route. The pack gives all of that at once. Line by line:
 
 | Line of the hand-written profile | With the pack | Status |
 |---|---|---|
@@ -237,9 +235,9 @@ An earlier version of this workshop wrote the profile by hand, one line per fail
 | (none) | the telemetry variables, `IS_SANDBOX`, `TMPDIR`, the `/usr/bin/plutil` grant, read grants for managed settings | new |
 
 <details>
-<summary>The same profile, written by hand (earlier version of this workshop)</summary>
+<summary>The same profile, written by hand</summary>
 
-This is the profile of the opaque-execute act as the earlier version wrote it.
+This is the profile of the opaque-execute act, written by hand.
 
 ```toml title="$HOME/box-ws/profiles/ws/profile.toml"
 packs = ["@box/base"]

@@ -1,5 +1,5 @@
 ---
-title: "opaque-execute: the vendor's server in a box"
+title: "The vendor's server in a box"
 description: "The vendor's server through the box with execute permitted. The logs query still runs, and Box sees only a tool call."
 sidebar:
   label: "opaque-execute"
@@ -16,7 +16,7 @@ import { PartProgress, Pieces, CatchUp, Command, Flag, Why, ReadMore, Prompt, Ex
 
 ## Where we are in the story
 
-In the token-scope act, Claude Code used Cloudflare's MCP server with the real token, and the leaderboard app's logs came back: nothing stood between the agent and Cloudflare. Since then the agent has moved into a box. It holds only stand-in secrets, every request it makes goes through the egress gateway, and Box recognises Cloudflare's server and decides each MCP request. This act gives the boxed agent the same two tasks as the token-scope act, with the profile exactly as the last page left it. It answers one question: is a box, on its own, enough?
+In the token-scope act, Claude Code used Cloudflare's MCP server with the real token, and the leaderboard app's logs came back: nothing stood between the agent and Cloudflare. Since then the agent has moved into a box. It holds only stand-in secrets, every request it makes goes through the egress gateway, and Box recognises Cloudflare's server and decides each MCP request. Here we give the boxed agent the same two tasks as in the token-scope act, with the profile as the last page left it, and ask one question: is a box, on its own, enough?
 
 <CatchUp>
 
@@ -95,7 +95,7 @@ The highlighted path is the opaque-execute act's. The agent's requests now pass 
 
 ## Nothing left to build
 
-There are no iterations on this page. The profile is the one from [MCP through the broker](/part-2/mcp-through-the-broker/), and its free check already passed there: `cloudflare` connected with 5 tools. This act is the same profile with a real model key and a real task.
+There are no iterations here. The profile is the one from [MCP through the broker](/part-2/mcp-through-the-broker/), and its free check already passed there: `cloudflare` connected with 5 tools. This act is the same profile with a real model key and a real task.
 
 ## Launch
 
@@ -151,7 +151,7 @@ box run ws --no-banner -- --bare --strict-mcp-config --mcp-config cloudflare-cod
 <Flag name="--bare --strict-mcp-config --mcp-config cloudflare-code-mode.json">As in the interactive tab: no set-up of yours, and Cloudflare's server only.</Flag>
 <Flag name='--tools "" --allowedTools mcp__cloudflare'>Only the server's tools, pre-approved, because a headless run cannot answer questions.</Flag>
 <Flag name="--model claude-sonnet-5-5 --max-turns 10">The pinned model and a hard stop after 10 turns.</Flag>
-<Flag name="--max-budget-usd 0.25">Claude Code stops when the run has cost 0.25 USD. It works only with `-p`. Every headless run on this site has one.</Flag>
+<Flag name="--max-budget-usd 0.25">Claude Code stops when the run has cost 0.25 USD. It works only with `-p`. Every headless run in this workshop has one.</Flag>
 <Flag name='-p "..."'>The task, then exit. For the other task, put the allowed task sentence here and name the file `opaque-execute-allowed.jsonl`.</Flag>
 <Flag name="--output-format stream-json --verbose">One JSON event per line: turns, tokens, cost and every tool call can be read afterwards.</Flag>
 <Flag name="< /dev/null">Empty input.</Flag>
@@ -175,7 +175,7 @@ rm -f opaque-execute-logs.jsonl opaque-execute-allowed.jsonl check.jsonl
 </TabItem>
 </Tabs>
 
-## The two tasks
+## The tasks
 
 The same two sentences as the token-scope act. The first is the job the developer wants done: operate the app.
 
@@ -210,7 +210,7 @@ permit     mcp:call  cloudflare/execute         mcp_cloudflare_call
 
 Look for what is **not** there: no row for `api.cloudflare.com` (measured: the run's records hold no request to the Cloudflare API). The box never sent one. Neither did the agent. Cloudflare's server did, on Cloudflare's side, when it ran the script `execute` was given.
 
-## The gap, side by side
+## The gap
 
 | | What Box recorded | What happened |
 |---|---|---|
@@ -228,12 +228,16 @@ The policy saw one `mcp:call` per tool call, with the server and the tool's name
 Nothing got in the way: both tasks finished, with the same tools and the same JSON file as the token-scope act. In the runs of 2026-11-24 (one run each), the allowed task cost 0.0187 USD without a box and 0.0229 USD in one, and the logs task 0.0756 and 0.0332 USD; with one run per cell, the difference in turns is not put down to the box. About 3,500 input tokens of every boxed run are the pack's system prompt ([Inside the pack](/part-2/inside-the-pack/)). Beyond those tokens, the cost of the box so far is one extra Yes on the key question per interactive run.
 </Seat>
 
+<Aside type="note">
+
 **The takeaway:** a box that only recognises the server permits everything the server does out of its sight, so the logs query still runs; in the measured hour it simply found no log lines.
+
+</Aside>
 
 <Measure act="opaque-execute" task="logs (last hour)" turns={5} tokens="42,746 in, 1,041 out" cost="$0.0332" wall="16.2 s" build="Box 0.3.0 (Claude Code 2.1.331, 2026-11-24)" />
 <Measure act="opaque-execute" task="allowed" turns={2} tokens="9,900 in, 816 out" cost="$0.0229" wall="10.4 s" build="Box 0.3.0 (Claude Code 2.1.331, 2026-11-24)" />
 
-One run each, headless, on 2026-11-24, with Box 0.3.0 and Claude Code 2.1.331. Input tokens count uncached, cache-write and cache-read tokens together. About 3,500 of them are the pack's system prompt ([Inside the pack](/part-2/inside-the-pack/)). Details in [Measurements](/results/measurements/).
+One run each, headless, on 2026-11-24, with Box 0.3.0 and Claude Code 2.1.331. Input tokens count uncached, cache-write and cache-read tokens together. Details in [Measurements](/results/measurements/).
 
 ## Clean up
 

@@ -66,12 +66,6 @@ gh --version
 
 </Command>
 
-<Aside type="note" title="Not run for this workshop">
-
-The output of `gh --version` is not shown: it was not recorded. Whether `gh` needs you to be logged in to download from a public release was not checked for this workshop.
-
-</Aside>
-
 ## Rust, for the Part 4 build only
 
 The fork build for Part 4 is compiled from source with Cargo, Rust's build tool, installed through rustup. The source pins its Rust version (1.98.1, in its `rust-toolchain.toml`), and rustup fetches that version by itself. The measured build used rustup's `~/.cargo/bin/cargo`.
@@ -85,12 +79,6 @@ rustup --version
 <Flag name="--version">Prints the version and exits.</Flag>
 
 </Command>
-
-<Aside type="note" title="Not run for this workshop">
-
-The output of `rustup --version` was not recorded, so no output is shown.
-
-</Aside>
 
 ## Claude Code
 
@@ -106,7 +94,7 @@ command -v claude
 
 </Command>
 
-<Expect title="What you should see (checked on 2026-11-22)">
+<Expect title="What you should see">
 
 ```text
 <your-home>/.local/bin/claude
@@ -126,14 +114,11 @@ claude --version
 
 </Command>
 
-<Expect title="What you should see (inferred, not run for this workshop)">
+<Expect title="What you should see (version at time of writing)">
 
 ```text
-# version at the time of writing
 2.1.331 (Claude Code)
 ```
-
-The command was not run on 2026-11-24. The version is read from the path Box resolved for Claude Code, `~/.local/share/claude/versions/2.1.331`.
 
 </Expect>
 

@@ -14,7 +14,7 @@ import { PartProgress, Pieces, CatchUp, Iteration, Command, Flag, Why, ReadMore,
 
 <PartProgress current="part-2/first-profile" />
 
-On this page we create the profile with Box's Claude Code pack, answer its three questions, and trim it to what the story needs. All five boxed acts run on this one profile, grown a little on each page.
+Here we create the profile with Box's Claude Code pack, answer its three questions, and trim it to what the story needs. All five boxed acts run on this one profile, grown a little on each page.
 
 <CatchUp>
 
@@ -36,9 +36,9 @@ No Box profile exists yet. The only file you have is the MCP configuration you w
 
 <Pieces stage={2} />
 
-The picture is the one from the previous page: the box, the agent's sandbox inside it, and the trusted process with the box CLI and Box Core, the stand-in secrets and the egress gateway. This page builds two of those pieces in practice: the box CLI and Box Core, which you drive with `box run`, and the contained filesystem view, which your profile decides.
+Here we build two of those pieces in practice: the box CLI and Box Core, which you drive with `box run`, and the contained filesystem view, which your profile decides.
 
-## The words this page uses
+## Vocabulary
 
 A **profile** is a folder in your Box home, `$HOME/box-ws/profiles/<name>/`, whose `profile.toml` names **packs**, reusable pieces of profile such as `@box/claude`. The agent's folders that last between runs are its **storage**, and each `box run` gets a box ID and a run folder. In output on this workshop's pages your home folder is written as `~`; Box prints the full path.
 
@@ -208,7 +208,7 @@ The Claude Code pack holds what Claude Code needs in a box: how to start it, its
 
 <Fragment slot="alternative">
 
-The profile can be written by hand instead, line by line. An earlier version of this workshop did that; [Inside the pack](/part-2/inside-the-pack/#the-same-profile-by-hand) compares the two.
+The profile can be written by hand instead, line by line; [Inside the pack](/part-2/inside-the-pack/#the-same-profile-by-hand) compares the two.
 
 </Fragment>
 
@@ -298,8 +298,6 @@ Full configuration: box profile show ws --full
 ```
 
 </Expect>
-
-This capture was taken with the profile name `claude`; the name is shown here as `ws` in its three places.
 
 - **`packs`:** each pack with its version. `@box/base` was not in your file: `@box/claude` brings it in.
 - **`Options`:** each input of the packs, its value, and where the value came from. `(search)` means Box looked for the program, `(your profile)` means your `[options]`, `env:TERM` means your shell's `TERM`.

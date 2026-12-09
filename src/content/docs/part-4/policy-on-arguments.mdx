@@ -14,13 +14,13 @@ import { PartProgress, Pieces, Command, Flag, Why, ReadMore, Seat, Expect } from
 
 <PartProgress current="part-4/policy-on-arguments" />
 
-After this page you can write a rule that reads what a tool is called with, not only which tool it is: how Box gives a tool's arguments types, how to find their names, why an optional argument needs `has`, and why such a rule is written as `forbid ... unless`. The story needs it because the allow-list of the tool-allowlist act lets `workers_deployments_list` run on any Cloudflare account the token can reach, and the security engineer wants it used on the workshop's account only.
+The allow-list of the tool-allowlist act lets `workers_deployments_list` run on any Cloudflare account the token can reach, and the security engineer wants it used on the workshop's account only. Here we write a rule that reads what a tool is called with, not only which tool it is: how Box gives a tool's arguments types, how to find their names, why an optional argument needs `has`, and why such a rule is written as `forbid ... unless`.
 
 <Pieces stage={4} />
 
-The picture is the one from the tool-allowlist act. This page is about the arrow from the tool catalog to the policy engine: the typed schema that lets a rule read each tool's arguments.
+The picture is the one from the tool-allowlist act. Here we look at the arrow from the tool catalog to the policy engine: the typed schema that lets a rule read each tool's arguments.
 
-## Two decisions for one tool call
+## Decisions on a tool call
 
 A tool call through an identified MCP server is decided twice (Box's action reference):
 
@@ -53,7 +53,7 @@ In per-endpoint mode, Cloudflare's tools put the operation's path parameters in 
 
 So the rule reads the account as `context.input.path.account_id`. The kit's note on this rule gives the generated type as `{ path: { account_id?: String, script_name: String }, query?: ... }`: `account_id` is optional in this tool's description. That note was not re-checked against the 3,053-tool catalog; the rule tests it with `has` either way.
 
-## Finding a tool's argument names with the box CLI
+## Finding argument names
 
 There is no box command that prints a tool's arguments or the schema Box generates. Box Core has one (`strands-box policy generate-schema`), but the box CLI does not ship it, and the local build this was checked on did not know the word:
 
@@ -75,14 +75,14 @@ box: error: unrecognized subcommand 'policy'
 
 </Expect>
 
-(Measured earlier on the `pkg-fix` build; not run again on the fork build for this workshop. Box Core's command also could not express this server: it builds the server's address from the host alone and drops `?codemode=false`.) This is recorded on [Builds and gaps](/results/builds-and-gaps/). What the reader can use instead, all of it from files the tools already write:
+(Measured earlier on the `pkg-fix` build; not run again on the fork build for this workshop. Box Core's command also could not express this server: it builds the server's address from the host alone and drops `?codemode=false`.) [Builds and gaps](/results/builds-and-gaps/) lists this gap. Instead, use files the tools already write:
 
 - **The tool's name**: the first line of `check.jsonl` from any free check lists every tool Claude Code received, as `mcp__cloudflare__<name>`. Open it with `less check.jsonl` and search with `/workers_deployments`.
 - **The arguments**: the Cloudflare API reference for the operation names its path and query parameters. In per-endpoint mode they sit under `path` and `query`.
 - **The arguments a model really sends**: a headless run's event stream (`tool-allowlist-steer.jsonl`) holds each tool call with its input, as above. Search it with `less` for `workers_deployments_list`.
 - **The policy engine's own check**: a per-tool rule that names an argument the tool does not have does not load, and the run prints the per-tool warning. That tells you a name is wrong, not which one.
 
-## `has`: testing an optional argument first
+## Testing an optional argument
 
 Cedar refuses to read a field that may be absent. A rule that reads an optional argument directly, such as `context.input.path.account_id == "..."` without a test, cannot be loaded. `has` is the test: `context.input.path has account_id` is true when the call carries the argument. Combine the two with `&&`, test first:
 
@@ -94,7 +94,7 @@ context.input.path has account_id && context.input.path.account_id == "012345678
 
 What happens when you get this wrong was measured on a small test server (not on Cloudflare's): a per-tool rule that read an optional argument without `has` printed the per-tool warning, and every call to that tool was then refused `[default-deny]`. With `has` added, the rule loaded and refused only the calls it was written for.
 
-## Why an argument rule is written `forbid ... unless`
+## The `forbid ... unless` form
 
 The security engineer's sentence is "`workers_deployments_list` may run on the workshop's account only". The rule that says it:
 
@@ -106,7 +106,7 @@ unless { context.input.path has account_id && context.input.path.account_id == "
 Read it: "refuse this tool, unless the call carries the workshop's account". Three reasons it is a `forbid`, not a `permit`:
 
 1. **A permit cannot narrow a permit.** `mcp_cloudflare_call` already permits every tool, so a `permit` for one account adds nothing ([Policy basics](/part-3/policy-basics/#a-permit-only-widens)).
-2. **A per-tool permit that does not match falls back to the server's permit.** The kit's note on this rule says it plainly: a per-tool rule that does not match falls back to the server's `mcp:call` permit. Another account would get through.
+2. **A per-tool permit that does not match falls back to the server's permit.** The kit's note on this rule says so. Another account would get through.
 3. **It fails closed.** The rule names the tool in its head. If it ever fails to load (a typo in `path` or `account_id`), Box refuses every call to that tool instead of letting them all through. A call with no `account_id` at all is refused too: `has` is false, so the `unless` does not save it.
 
 <Why title="Why the per-tool action, not mcp:call">
@@ -121,11 +121,11 @@ Leave arguments alone and steer the model instead, as the tool-allowlist act did
 A per-tool rule cannot be checked until Box has staged the catalog, so `box profile show` does not catch a wrong argument name. Read the terminal after the first run: no per-tool warning means the rule loaded.
 </Aside>
 
-## Which arguments are safe to write rules on
+## Safe arguments
 
 Write argument rules on arguments with plain types, such as strings in a fixed place like `path.account_id`. `workers_deployments_list` matched its generated type in every measured run. Arguments with more complex types (several possible types, objects with no listed properties, dates, fractional numbers) were not tested in this workshop. Keep argument rules on the simple ones until you have run them.
 
-## The two seats
+## The perspectives
 
 <Seat who="security">
 The policy can now read what a tool is called with, with types the server itself declared. A constraint like "this account only" becomes one line, and a mistake in it refuses rather than allows. What the security engineer cannot do with the box CLI is look up the generated types; the names come from the API reference, the event stream and the per-tool warning.

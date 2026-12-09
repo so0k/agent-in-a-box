@@ -14,7 +14,7 @@ import { PartProgress, Pieces, CatchUp, Iteration, Command, Flag, Why, ReadMore,
 
 <PartProgress current="part-2/mcp-through-the-broker" />
 
-After this page you will know how an MCP server reaches an agent in a box, what Box decides about each MCP request, and where a run's records are and how to read them with the box CLI. The story needs it now: the developer wants the boxed Claude Code to use Cloudflare's MCP server, the same server as in the token-scope act, and the security engineer wants to see every call it makes.
+Here we give the boxed Claude Code Cloudflare's MCP server, the same server as in the token-scope act: the developer wants the agent to use it, and the security engineer wants to see every call it makes. We look at how an MCP server reaches an agent in a box, what Box decides about each MCP request, and how to read a run's records with the box CLI.
 
 <CatchUp>
 
@@ -78,18 +78,18 @@ when { context.input.path == "/dev/null" };
 
 <Pieces stage={3} />
 
-Three pieces are new in the picture: the **MCP broker**, the **policy engine** with its policy files, and the **records**. The policy engine has been deciding since the first run on the previous page (the refused Datadog host was its answer); it gets its own piece now because, from here on, its rules are what the story is about.
+Three pieces are new in the picture: the **MCP broker**, the **policy engine** with its policy files, and the **records**. The policy engine has been deciding since the first run on the previous page (the refused Datadog host was its answer); it gets its own piece now because from here on its rules are the story.
 
-## Two ways an MCP server reaches a boxed agent
+## How an MCP server reaches a boxed agent
 
 An MCP server is a program that offers an agent tools over the Model Context Protocol (Part 1). In a box there are two kinds, and Box treats them differently:
 
 - **A remote server**, reached over HTTP. Cloudflare's server at `mcp.cloudflare.com` is one. Its requests leave the box like any other request, through the egress gateway. When the host is one the profile declares as an MCP server, the gateway reads each request as MCP and asks the policy engine to decide an `mcp:call`. The four boxed acts before request-rules use this kind.
 - **A local server**, a program on your machine that talks over its standard input and output (stdio). Here the **MCP broker** comes in. The agent runs a small alias named after the program; the alias talks to the broker; the broker starts the declared server in a sandbox of its own, after a `shell:spawn` decision, and asks the policy engine to decide each `mcp:call`. Part 5's local exec proxy is this kind.
 
-This page is named after the broker, but a remote server such as Cloudflare's never passes through it: its requests go through the egress gateway. The decision is the same either way: one `mcp:call` per request, decided by the same policy engine, recorded in the same records. Only where it is made differs: at the gateway for a remote server, in the broker for a local one (Box docs, `docs/design/architecture.md`).
+A remote server such as Cloudflare's never passes through the broker: its requests go through the egress gateway. The decision is the same either way: one `mcp:call` per request, decided by the same policy engine, recorded in the same records. Only where it is made differs: at the gateway for a remote server, in the broker for a local one (Box docs, `docs/design/architecture.md`).
 
-### Two declarations that must agree
+### Matching declarations
 
 Claude Code and Box each need to be told about the server, in their own file:
 
@@ -102,7 +102,11 @@ Claude Code and Box each need to be told about the server, in their own file:
 
 If they do not agree, Box does not see MCP at all. For a remote server whose host is not declared, Box decides only `net:connect` and `http:request`; no `mcp:call` and no per-tool rule applies (`docs/user/mcp-policy.md`). That is why the profile, not Claude Code's file, is the security engineer's file.
 
+<Aside type="caution">
+
 Box never reads a project's `.mcp.json`: the agent could change it.
+
+</Aside>
 
 <ReadMore href="https://strandsagents.com/docs/user-guide/box/guides/add-an-mcp-server/" source="Box docs">MCP servers in a box</ReadMore>
 <ReadMore href="https://strandsagents.com/docs/user-guide/box/guides/write-mcp-policy/" source="Box docs">MCP policy</ReadMore>
@@ -119,7 +123,7 @@ In the history, the RESOURCE column reads `server/method` for a listing (`cloudf
 
 Box also reads the server's own `tools/list` reply and builds one typed action per tool, so a rule can look at a tool's arguments (Part 4). What Box does **not** see is what a tool does once the server runs it. And by default the records do not hold a tool call's arguments or its output.
 
-## The check for this page
+## The check
 
 Every iteration below uses one free check, now with the MCP server. It writes Claude Code's output to a file, because the first line of that output tells you whether the server connected.
 
@@ -396,13 +400,13 @@ box/            Box Core's state: the aliases, the socket, the certificate autho
 There are two stores of what happened, and the box CLI reads one of them:
 
 - **The decision history** is the policy engine's own store, inside `box/private/`. `box runs history` reads it. The engine also uses it for rules that count (Part 3).
-- **`records.jsonl`** holds the records in OpenTelemetry's JSON format (OTLP): every permit and every deny, Box's own control records, and logs Claude Code sends through the box. It is written where the agent cannot reach it. The Box docs call it diagnostic, and it is not tamper-evident.
+- **`records.jsonl`** holds the records in OpenTelemetry's JSON format ([OTLP](https://opentelemetry.io/docs/specs/otlp/)): every permit and every deny, Box's own control records, and logs Claude Code sends through the box. It is written where the agent cannot reach it. The Box docs call it diagnostic, and it is not tamper-evident.
 
 Neither holds an MCP tool call's arguments or its output by default. A profile can add a telemetry target that does (`mcp_tool_calls` in `docs/user/telemetry.md`); not tried in this workshop. In this story such a target would store whatever the agent read, including attendee data.
 
 ## Reading decisions while the agent works
 
-The acts are best watched with two terminal panes: Claude Code in the first, Box's decisions in the second. The box CLI has no command that follows decisions live (no `--follow`; a gap, listed in [Builds and gaps](/results/builds-and-gaps/)). Here is the plainest thing it gives.
+The acts are best watched with two terminal panes: Claude Code in the first, Box's decisions in the second. The box CLI has no command that follows decisions live (no `--follow`; a gap, listed in [Builds and gaps](/results/builds-and-gaps/)). Here is what it gives.
 
 ### Pane 1: the activity banner
 
@@ -510,7 +514,7 @@ It works, but it is hard to read: each line is one OTLP batch of several decisio
 <ReadMore href="https://strandsagents.com/docs/user-guide/box/reference/cli/" source="Box docs">box runs history and the activity banner</ReadMore>
 <ReadMore href="https://strandsagents.com/docs/user-guide/box/guides/record-telemetry/" source="Box docs">Records and telemetry</ReadMore>
 
-## The two seats
+## The perspectives
 
 <Seat who="security">
 Box now recognises Cloudflare's server and records each MCP request as an `mcp:call` with the server, the method and the tool. You can read every decision with `box runs history`. But the only rule in play, `mcp_cloudflare_call`, is one Box wrote for you, and it permits everything the server offers.
